@@ -9,6 +9,7 @@
         Title="HyperAI Training Studio" Height="940" Width="1560" MinHeight="760" MinWidth="1260"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
+        Icon="Assets/app.ico"
         Background="{DynamicResource ApplicationBackgroundBrush}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Grid Margin="10">

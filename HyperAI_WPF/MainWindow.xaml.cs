@@ -772,14 +772,14 @@ public partial class MainWindow : Window
 
     private void DrawChart()
     {
-        ChartRenderer.DrawLine(PlotValidation, "Validation loss (per epoch)", _validationLossPoints, "#1E90FF", true, 0.0, "");
-        ChartRenderer.DrawLine(PlotBatch, "Batch loss (per batch)", _batchLossPoints, "#FF4500", true, 0.0, "");
+        ChartRenderer.DrawLine(PlotValidation, "", _validationLossPoints, "#1E90FF", true, 0.0, "");
+        ChartRenderer.DrawLine(PlotBatch, "", _batchLossPoints, "#FF4500", true, 0.0, "");
 
         var smoothed = ChartRenderer.BuildMovingAverage(_batchLossPoints, 10);
-        ChartRenderer.DrawLine(PlotSmoothed, "Smoothed batch loss (moving average)", smoothed, "#3CB371", true, 0.0, "");
+        ChartRenderer.DrawLine(PlotSmoothed, "", smoothed, "#3CB371", true, 0.0, "");
 
         var delta = ChartRenderer.BuildDelta(_validationLossPoints);
-        ChartRenderer.DrawLine(PlotDelta, "Validation loss change (delta per epoch)", delta, "#9370DB", true, 0.0, "No change");
+        ChartRenderer.DrawLine(PlotDelta, "", delta, "#9370DB", true, 0.0, "");
         DrawPredictionChart();
     }
 
