@@ -1,4 +1,22 @@
-﻿# HyperAI
+After GPT was released in 2023, I started a few small projects to learn how neural networks work through trial and error. Later in 2024, I settled on the foundation of this project, then left it untouched.
+
+A couple of days ago, I found it again after it had been abandoned since 2024. I used AI coding agents to help fix bugs, review the code, polish the UI, and add a few more features, then released it for educational purposes.
+
+This project provides a basic foundation for creating neural networks on the fly through UI controls and training them on different datasets. It was designed from the start to be generic and object-oriented. There is still a lot of functionality in the backend that is not exposed in the UI yet.
+
+The project includes default datasets and default network settings. The preset networks are not optimized by design, but they learn. Students can start by tweaking settings such as activation functions, learning rate, loss functions, initializers, and other parameters to improve performance, learn faster, and experiment with optimizations. It’s a fun learning exercise.
+
+If the project picks up interest, I might port it to Rust.
+
+Hani
+
+---
+
+*Everything below this line was written by AI.*
+ 
+ 
+ 
+ # HyperAI
 
 HyperAI is an educational neural network framework in C# (.NET), built on top of **HyperMath** (a custom tensor/math library). It includes a **WPF Training Studio** for configuring datasets, building networks, training, and visualizing results.
 
