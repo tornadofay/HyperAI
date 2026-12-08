@@ -1,16 +1,18 @@
-# HyperAI
+﻿# HyperAI
 
 HyperAI is an educational neural network framework in C# (.NET), built on top of **HyperMath** (a custom tensor/math library). It includes a **WPF Training Studio** for configuring datasets, building networks, training, and visualizing results.
 
 > Status: experimental / educational project.
 
+![HyperAI Training Studio](docs/images/training-studio.png)
+
 ## Projects
 
-- **HyperMath** — tensor library (tensor ops, broadcasting, activations, losses, optimizers, initializers).
-- **HyperAI** — neural network core (layers, network, trainer/evaluator, datasets, checkpointing).
-- **HyperAI_WPF** — WPF "Training Studio" UI for interactive training and visualization.
-- **HyperAI_UI** — WinForms UI (legacy/experimental).
-- **HyperTesting / HyperMathUnitTest / HyperBench** — tests and benchmarks.
+- **HyperMath** - tensor library (tensor ops, broadcasting, activations, losses, optimizers, initializers).
+- **HyperAI** - neural network core (layers, network, trainer/evaluator, datasets, checkpointing).
+- **HyperAI_WPF** - WPF "Training Studio" UI for interactive training and visualization.
+- **HyperAI_UI** - WinForms UI (legacy/experimental).
+- **HyperTesting / HyperMathUnitTest / HyperBench** - tests and benchmarks.
 
 ## Features
 
