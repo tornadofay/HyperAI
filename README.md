@@ -1,0 +1,80 @@
+# HyperAI
+
+HyperAI is an educational neural network framework in C# (.NET), built on top of **HyperMath** (a custom tensor/math library). It includes a **WPF Training Studio** for configuring datasets, building networks, training, and visualizing results.
+
+> Status: experimental / educational project.
+
+## Projects
+
+- **HyperMath** — tensor library (tensor ops, broadcasting, activations, losses, optimizers, initializers).
+- **HyperAI** — neural network core (layers, network, trainer/evaluator, datasets, checkpointing).
+- **HyperAI_WPF** — WPF "Training Studio" UI for interactive training and visualization.
+- **HyperAI_UI** — WinForms UI (legacy/experimental).
+- **HyperTesting / HyperMathUnitTest / HyperBench** — tests and benchmarks.
+
+## Features
+
+### Training Studio (WPF)
+- Dataset selection and preview
+- Configurable network builder (add/edit/remove/reorder layers)
+- Training controls (optimizer, loss, LR, epochs, batch size, early stopping, scheduler, regularization, gradient clipping, checkpointing)
+- Live dashboard (loss charts, dataset/prediction view, logs, results, history)
+
+### Built-in datasets
+- XOR, Noisy XOR
+- Spiral
+- Circles, Moons, Gaussian Blobs
+- Concentric Rings, Checkerboard, Pinwheel
+- Tiny Stripes (8x8, Conv2D), Tiny Squares (8x8, Conv2D)
+- Custom CSV (classification)
+
+### Layers
+- Dense
+- BatchNorm
+- Dropout
+- Conv2D (basic NCHW CPU implementation)
+- Flatten
+
+### Math/Training components (HyperMath/HyperAI)
+- Activations: ReLU, Sigmoid, Tanh, Identity, LeakyReLU, etc.
+- Losses: Categorical Cross-Entropy, Binary Cross-Entropy, MSE (and others in core)
+- Optimizers: SGD, Adam
+- Initializers: He, Xavier, etc.
+- Regularization: L1/L2
+- LR scheduler: Exponential decay
+- Checkpoint save/load (basic)
+
+## Requirements
+
+- Windows (WPF app)
+- .NET SDK 10.0 (or the SDK version matching the solution)
+
+## Build
+
+```bash
+dotnet build HyperAI.sln
+```
+
+Run tests:
+
+```bash
+dotnet test HyperTesting/HyperTesting.csproj
+```
+
+## Run the WPF Training Studio
+
+```bash
+dotnet run --project HyperAI_WPF/HyperAI_WPF.csproj
+```
+
+Or open `HyperAI.sln` in Visual Studio and run the `HyperAI_WPF` project.
+
+## Notes
+
+- The Conv2D implementation is a simple CPU loop (correctness-first) intended for small educational datasets.
+- Image datasets (NCHW) use training metrics/accuracy; 2D scatter preview is available for 2D feature datasets.
+- This project is evolving; APIs and UI may change.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).

@@ -1,0 +1,31 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+TestResults/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / IDE
+.idea/
+*.DotSettings.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local temp
+_tmp_*.txt
+*.tmp
+
+# Logs
+*.log
+
+# NuGet
+*.nupkg
+packages/
+.artifacts/
