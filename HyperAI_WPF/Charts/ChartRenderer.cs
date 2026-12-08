@@ -4,11 +4,14 @@ namespace HyperAI_WPF.Charts;
 
 public static class ChartRenderer
 {
-    public static void DrawLine(ScottPlot.WPF.WpfPlot? plot, string title, IReadOnlyList<(double x, double y)>? points, string colorHex, bool visible, double? referenceY = null, string referenceLabel = "")
+    public static void DrawLine(ScottPlot.WPF.WpfPlot? plot, string title, IReadOnlyList<(double x, double y)>? points, string colorHex, bool visible, double? referenceY = null, string referenceLabel = "", bool showLegend = false)
     {
         if (plot == null) return;
         plot.Plot.Clear();
-        plot.Plot.Title(title);
+        if (!string.IsNullOrWhiteSpace(title))
+            plot.Plot.Title(title);
+        else
+            plot.Plot.Title("");
         points ??= Array.Empty<(double x, double y)>();
         if (referenceY.HasValue)
         {
@@ -26,23 +29,28 @@ public static class ChartRenderer
             s.MarkerSize = 3;
             s.LineWidth = 1.5f;
         }
+        if (showLegend) plot.Plot.ShowLegend(Alignment.UpperRight);
+        else plot.Plot.HideLegend();
         plot.Plot.Axes.AutoScale();
         plot.Refresh();
     }
 
-    public static void DrawScatter(ScottPlot.WPF.WpfPlot? plot, string title, IReadOnlyList<(double x, double y, int label)>? points)
+    public static void DrawScatter(ScottPlot.WPF.WpfPlot? plot, string title, IReadOnlyList<(double x, double y, int label)>? points, bool showLegend = true, bool smallLegend = false)
     {
         if (plot == null) return;
         plot.Plot.Clear();
-        plot.Plot.Title(title);
+        if (!string.IsNullOrWhiteSpace(title))
+            plot.Plot.Title(title);
+        else
+            plot.Plot.Title("");
         points ??= Array.Empty<(double x, double y, int label)>();
         if (points.Count == 0)
         {
+            plot.Plot.HideLegend();
             plot.Refresh();
             return;
         }
 
-        // group by label
         var groups = points.GroupBy(p => p.label).OrderBy(g => g.Key);
         foreach (var g in groups)
         {
@@ -50,10 +58,22 @@ public static class ChartRenderer
             var ys = g.Select(p => p.y).ToArray();
             var sc = plot.Plot.Add.ScatterPoints(xs, ys);
             sc.Color = PaletteColor(g.Key);
-            sc.MarkerSize = 5;
+            sc.MarkerSize = smallLegend ? 4 : 5;
             sc.LegendText = $"Class {g.Key}";
         }
-        plot.Plot.ShowLegend(Alignment.UpperRight);
+        if (showLegend)
+        {
+            var legend = plot.Plot.ShowLegend(Alignment.LowerRight);
+            if (smallLegend)
+            {
+                legend.FontSize = 10;
+                legend.Padding = new PixelPadding(4, 4, 4, 4);
+            }
+        }
+        else
+        {
+            plot.Plot.HideLegend();
+        }
         plot.Plot.Axes.AutoScale();
         plot.Refresh();
     }

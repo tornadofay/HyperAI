@@ -1,4 +1,4 @@
-﻿using HyperAI.Core.Data.Datasets;
+using HyperAI.Core.Data.Datasets;
 using HyperAI.Core.NeuralNetworks;
 using HyperAI.Core.NeuralNetworks.Factory;
 using HyperAI.Core.Trainings.Evaluators;
@@ -43,9 +43,11 @@ public partial class MainWindow : Window
     private readonly List<(double x, double y, int label)> _predictionPoints = new();
     private readonly List<ScatterPoint> _lastPredictionDetails = new();
     private readonly List<PredictionSnapshot> _predictionSnapshots = new();
+    private DateTime _lastChartDrawUtc = DateTime.MinValue;
     private RunResult? _lastResult;
     private UiRunConfig? _lastRunConfig;
     private bool _loadingHistory;
+    private bool _suppressDatasetPreview;
     private int _batchStep = 0;
     private float _bestValLoss = float.PositiveInfinity;
     private int _bestValEpoch = 0;
@@ -60,21 +62,30 @@ public partial class MainWindow : Window
         Layers.CollectionChanged += (_, _) => UpdateNetworkMap();
         RunHistory.CollectionChanged += (_, _) => SaveHistoryToDisk();
         LoadHistoryFromDisk();
+        LoadUiSettings();
 
         CmbDataset.ItemsSource = new[] { "XOR", "Noisy XOR", "Spiral", "Circles", "Moons", "Gaussian Blobs", "Concentric Rings", "Checkerboard", "Pinwheel", "Tiny Stripes (8x8, Conv2D)", "Tiny Squares (8x8, Conv2D)", "Custom (CSV)" };
         CmbDifficulty.ItemsSource = new[] { "Easy", "Medium", "Hard" };
         CmbDifficulty.SelectedItem = "Medium";
-        CmbLayerType.ItemsSource = HyperAI_WPF.Services.LayerRegistry.Names.ToList();
-        CmbActivation.ItemsSource = Enum.GetNames(typeof(ActivationFunctionType));
-        CmbInitializer.ItemsSource = Enum.GetNames(typeof(InitializerType));
         CmbOptimizer.ItemsSource = new[] { "Adam", "SGD" };
         CmbLoss.ItemsSource = new[] { "CategoricalCrossEntropy", "BinaryCrossEntropy", "MeanSquaredError" };
         CmbRegularization.ItemsSource = new[] { "None", "L1", "L2" };
         CmbScheduler.ItemsSource = new[] { "None", "ExponentialDecay" };
+        CmbLogLevel.ItemsSource = new[] { "Information", "Warning", "Error", "Debug", "Trace" };
+        CmbLogLevel.SelectedItem = "Information";
+        CmbNetworkPreset.ItemsSource = new[]
+        {
+            "Recommended (Auto)",
+            "MLP Small (fast)",
+            "MLP Medium",
+            "MLP Deep",
+            "MLP Wide",
+            "Tanh Deep",
+            "BatchNorm + MLP",
+            "Conv2D (image)"
+        };
+        CmbNetworkPreset.SelectedItem = "Recommended (Auto)";
 
-        CmbLayerType.SelectedItem = "Dense";
-        CmbActivation.SelectedItem = "Relu";
-        CmbInitializer.SelectedItem = "He";
         CmbOptimizer.SelectedItem = "Adam";
         CmbLoss.SelectedItem = "CategoricalCrossEntropy";
         CmbRegularization.SelectedItem = "None";
@@ -82,7 +93,6 @@ public partial class MainWindow : Window
         CmbDataset.SelectedItem = "Spiral";
 
         LoadPreset("Spiral");
-        UpdateLayerSchema();
         UpdateOptimizerUi();
         UpdateRegularizationUi();
         UpdateSchedulerUi();
@@ -90,14 +100,24 @@ public partial class MainWindow : Window
         _logTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _logTimer.Tick += (_, _) => FlushLogs();
         _logTimer.Start();
+        Loaded += (_, _) => TryAutoPreview();
         Closed += (_, _) => { _logTimer.Stop(); _cts?.Cancel(); _cts?.Dispose(); };
     }
 
     private void Dataset_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
-        ApplyDatasetDefaults(CmbDataset.SelectedItem?.ToString() ?? "Spiral");
+        _suppressDatasetPreview = true;
+        try { ApplyDatasetDefaults(CmbDataset.SelectedItem?.ToString() ?? "Spiral"); }
+        finally { _suppressDatasetPreview = false; }
         UpdateConfigValidation();
+        TryAutoPreview();
+    }
+
+    private void TryAutoPreview()
+    {
+        try { PreviewDataset_Click(this, new RoutedEventArgs()); }
+        catch { /* best-effort preview */ }
     }
 
     private void CmbDataset_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => Dataset_Changed(sender, e);
@@ -106,6 +126,13 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded) return;
         UpdateConfigValidation();
+    }
+
+    private void DatasetParam_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!IsLoaded || _suppressDatasetPreview) return;
+        UpdateConfigValidation();
+        TryAutoPreview();
     }
 
     private void Config_CheckedChanged(object sender, RoutedEventArgs e)
@@ -271,51 +298,121 @@ public partial class MainWindow : Window
     private void ApplyPreset_Click(object sender, RoutedEventArgs e) => LoadPreset(CmbDataset.SelectedItem?.ToString() ?? "Spiral");
     private void ResetPreset_Click(object sender, RoutedEventArgs e) => LoadPreset(CmbDataset.SelectedItem?.ToString() ?? "Spiral");
 
+    private void NetworkPreset_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        var preset = CmbNetworkPreset?.SelectedItem?.ToString() ?? "Recommended (Auto)";
+        if (TxtPresetHint != null)
+            TxtPresetHint.Text = preset switch
+            {
+                "Recommended (Auto)" => "Uses the recommended network and training defaults for the selected dataset.",
+                "MLP Small (fast)" => "Small 2-layer MLP. Fast, good for quick experiments.",
+                "MLP Medium" => "Balanced 3-layer MLP for most 2D datasets.",
+                "MLP Deep" => "Deeper MLP for harder boundaries (spiral/pinwheel/checkerboard).",
+                "MLP Wide" => "Wider MLP (more neurons) with fewer layers.",
+                "Tanh Deep" => "Tanh-based MLP, often good for XOR/noisy XOR and smooth boundaries.",
+                "BatchNorm + MLP" => "MLP with BatchNorm for more stable/deeper training.",
+                "Conv2D (image)" => "Conv2D + Flatten + Dense for image datasets (Tiny Stripes/Squares).",
+                _ => "Preset auto-adjusts to dataset input/output/classes."
+            };
+    }
+
     private void ApplyNetworkPreset_Click(object sender, RoutedEventArgs e)
     {
         var dataset = CmbDataset.SelectedItem?.ToString() ?? "Spiral";
-        var preset = "MLP (Medium)";
+        var preset = CmbNetworkPreset?.SelectedItem?.ToString() ?? "Recommended (Auto)";
+        bool isImage = dataset.Contains("8x8", StringComparison.OrdinalIgnoreCase) && dataset.Contains("Conv2D", StringComparison.OrdinalIgnoreCase);
+
+        if (preset == "Recommended (Auto)")
+        {
+            LoadPreset(dataset);
+            ApplyDatasetDefaults(dataset);
+            UpdateConfigValidation();
+            LblStatus.Text = $"Recommended preset applied for {dataset}.";
+            return;
+        }
+
+        if (preset == "Conv2D (image)")
+        {
+            if (!isImage)
+            {
+                MessageBox.Show(this, "Conv2D (image) preset is for image datasets (Tiny Stripes / Tiny Squares). Select an image dataset first.", "Preset", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            LoadPreset(dataset); // image presets already defined
+            ApplyDatasetDefaults(dataset);
+            UpdateConfigValidation();
+            LblStatus.Text = $"Conv2D image preset applied for {dataset}.";
+            return;
+        }
+
+        if (isImage)
+        {
+            MessageBox.Show(this, "This is an image dataset. Use the 'Conv2D (image)' or 'Recommended (Auto)' preset.", "Preset", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         int input = 2;
         int classCount = Math.Max(2, int.TryParse(TxtSpiralClasses.Text, out var c) ? c : 3);
-        int output = dataset switch { "XOR" or "Noisy XOR" => 1, "Spiral" => classCount, "Circles" or "Moons" or "Checkerboard" => 2, "Gaussian Blobs" or "Concentric Rings" or "Pinwheel" => classCount, _ => 2 };
+        int output = dataset switch { "XOR" or "Noisy XOR" => 1, "Spiral" => classCount, "Circles" or "Moons" or "Checkerboard" => 2, "Gaussian Blobs" or "Concentric Rings" or "Pinwheel" => classCount, _ => classCount };
         string outAct = dataset is "XOR" or "Noisy XOR" ? "Sigmoid" : "Identity";
-        string hiddenAct = dataset switch { "Checkerboard" => "Tanh", "Pinwheel" => "Relu", _ => "Relu" };
+        bool binary = dataset is "XOR" or "Noisy XOR";
+        string hidden = preset == "Tanh Deep" ? "Tanh" : (dataset == "Checkerboard" ? "Tanh" : "Relu");
+        string init = hidden == "Tanh" ? "Xavier" : "He";
 
         Layers.Clear();
         switch (preset)
         {
-            case "MLP (Small)":
-                Layers.Add(new LayerRow("Dense", input, 16, hiddenAct, "He"));
-                Layers.Add(new LayerRow("Dense", 16, output, outAct, "He"));
+            case "MLP Small (fast)":
+                Layers.Add(new LayerRow("Dense", input, 16, hidden, init));
+                Layers.Add(new LayerRow("Dense", 16, output, outAct, init));
+                TxtEpochs.Text = "120"; TxtBatchSize.Text = "64"; TxtLearningRate.Text = "0.01";
                 break;
-            case "MLP (Deep)":
-                Layers.Add(new LayerRow("Dense", input, 64, hiddenAct, "He"));
-                Layers.Add(new LayerRow("Dense", 64, 64, hiddenAct, "He"));
-                Layers.Add(new LayerRow("Dense", 64, 32, hiddenAct, "He"));
-                Layers.Add(new LayerRow("Dense", 32, output, outAct, "He"));
+            case "MLP Deep":
+                Layers.Add(new LayerRow("Dense", input, 64, hidden, init));
+                Layers.Add(new LayerRow("Dense", 64, 64, hidden, init));
+                Layers.Add(new LayerRow("Dense", 64, 64, hidden, init));
+                Layers.Add(new LayerRow("Dense", 64, output, outAct, init));
+                TxtEpochs.Text = "350"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.01";
                 break;
-            case "MLP (Wide)":
-                Layers.Add(new LayerRow("Dense", input, 128, hiddenAct, "He"));
-                Layers.Add(new LayerRow("Dense", 128, output, outAct, "He"));
+            case "MLP Wide":
+                Layers.Add(new LayerRow("Dense", input, 128, hidden, init));
+                Layers.Add(new LayerRow("Dense", 128, 64, hidden, init));
+                Layers.Add(new LayerRow("Dense", 64, output, outAct, init));
+                TxtEpochs.Text = "250"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.005";
                 break;
-            default: // Medium
-                Layers.Add(new LayerRow("Dense", input, 64, hiddenAct, "He"));
-                Layers.Add(new LayerRow("Dense", 64, 64, hiddenAct, "He"));
+            case "Tanh Deep":
+                Layers.Add(new LayerRow("Dense", input, 32, "Tanh", "Xavier"));
+                Layers.Add(new LayerRow("Dense", 32, 32, "Tanh", "Xavier"));
+                Layers.Add(new LayerRow("Dense", 32, 16, "Tanh", "Xavier"));
+                Layers.Add(new LayerRow("Dense", 16, output, outAct, "Xavier"));
+                TxtEpochs.Text = "400"; TxtBatchSize.Text = binary ? "16" : "64"; TxtLearningRate.Text = "0.01";
+                break;
+            case "BatchNorm + MLP":
+                Layers.Add(new LayerRow("Dense", input, 64, "Relu", "He"));
+                Layers.Add(new LayerRow("BatchNorm", 64, 64, "None", "He", 0.2f, 0.9f, 0.00001f));
+                Layers.Add(new LayerRow("Dense", 64, 64, "Relu", "He"));
+                Layers.Add(new LayerRow("BatchNorm", 64, 64, "None", "He", 0.2f, 0.9f, 0.00001f));
                 Layers.Add(new LayerRow("Dense", 64, output, outAct, "He"));
+                TxtEpochs.Text = "300"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.01";
+                break;
+            default: // MLP Medium
+                Layers.Add(new LayerRow("Dense", input, 64, hidden, init));
+                Layers.Add(new LayerRow("Dense", 64, 64, hidden, init));
+                Layers.Add(new LayerRow("Dense", 64, output, outAct, init));
+                TxtEpochs.Text = "250"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.01";
                 break;
         }
 
-        if (dataset == "XOR")
-        {
-            // keep binary-friendly loss for XOR preset
-            CmbLoss.SelectedItem = "BinaryCrossEntropy";
-        }
-        else
-        {
-            CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-        }
+        CmbLoss.SelectedItem = binary ? "BinaryCrossEntropy" : "CategoricalCrossEntropy";
+        CmbOptimizer.SelectedItem = "Adam";
+        ChkEarlyStopping.IsChecked = true;
+        TxtEarlyStopPatience.Text = "20";
+        TxtEarlyStopMinDelta.Text = "0.0001";
         SyncLayerSizes(0);
         UpdateNetworkMap();
+        UpdateConfigValidation();
+        LblStatus.Text = $"Preset '{preset}' applied for {dataset}.";
     }
 
     private void LoadPreset(string dataset)
@@ -530,36 +627,58 @@ public partial class MainWindow : Window
         TxtNetworkSummary.Text = "Model map: " + string.Join("  ->  ", parts);
     }
 
-    private LayerRow ReadLayerFromEditor()
-    {
-        int.TryParse(TxtInputSize.Text, out var inSize);
-        int.TryParse(TxtOutputSize.Text, out var outSize);
-        float.TryParse(TxtBnMomentum.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var p1);
-        float.TryParse(TxtBnEpsilon.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var p2);
-        var type = CmbLayerType.SelectedItem?.ToString() ?? "Dense";
-        var row = new LayerRow(
-            type,
-            Math.Max(1, inSize),
-            Math.Max(1, outSize),
-            CmbActivation.SelectedItem?.ToString() ?? "Relu",
-            CmbInitializer.SelectedItem?.ToString() ?? "He");
-        if (type == "Dropout") row.DropoutRate = p1 > 0 ? p1 : 0.2f;
-        if (type == "BatchNorm") { row.Momentum = p1 > 0 ? p1 : 0.9f; row.Epsilon = p2 > 0 ? p2 : 0.00001f; }
-        if (type == "Conv2D") { row.KernelSize = (int)(p1 > 0 ? p1 : 3); row.Stride = 1; row.Padding = (int)Math.Max(0, p2); }
-        return row;
-    }
-
     private void AddLayer_Click(object sender, RoutedEventArgs e)
     {
-        var row = ReadLayerFromEditor();
+        int suggested = Layers.Count > 0 ? GetLayerOutputSize(Layers[^1]) : 2;
+        var template = new LayerRow("Dense", Math.Max(1, suggested), Math.Max(1, suggested), "Relu", "He");
+        var dlg = new LayerEditorDialog(template, suggested) { Owner = this, Title = "Add Layer" };
+        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+
+        var row = dlg.Result;
         if (row.Type == "Dense" && Layers.Count > 0)
         {
             var prev = Layers[^1];
-            if (prev.Type == "Dense") row.InputSize = prev.OutputSize;
-            if (prev.Type == "BatchNorm") row.InputSize = prev.OutputSize;
+            row.InputSize = GetLayerOutputSize(prev);
         }
         Layers.Add(row);
         SyncLayerSizes(Layers.Count - 1);
+        GridLayers.SelectedIndex = Layers.Count - 1;
+    }
+
+    private void EditLayer_Click(object sender, RoutedEventArgs e)
+    {
+        int i = GridLayers.SelectedIndex;
+        if (i < 0 || i >= Layers.Count)
+        {
+            MessageBox.Show(this, "Select a layer to edit.", "Network", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var suggested = i > 0 ? GetLayerOutputSize(Layers[i - 1]) : Layers[i].InputSize;
+        var dlg = new LayerEditorDialog(CloneLayer(Layers[i]), suggested) { Owner = this, Title = "Edit Layer" };
+        if (dlg.ShowDialog() != true || dlg.Result == null) return;
+
+        Layers[i] = dlg.Result;
+        SyncLayerSizes(i);
+        GridLayers.SelectedIndex = i;
+    }
+
+    private void GridLayers_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (GridLayers.SelectedItem is LayerRow) EditLayer_Click(sender, e);
+    }
+
+    private static LayerRow CloneLayer(LayerRow row)
+    {
+        return new LayerRow(row.Type, row.InputSize, row.OutputSize, row.Activation, row.Initializer)
+        {
+            DropoutRate = row.DropoutRate,
+            Momentum = row.Momentum,
+            Epsilon = row.Epsilon,
+            KernelSize = row.KernelSize,
+            Stride = row.Stride,
+            Padding = row.Padding
+        };
     }
 
     private void RemoveLayer_Click(object sender, RoutedEventArgs e)
@@ -585,109 +704,6 @@ public partial class MainWindow : Window
         Layers.Insert(newIdx, item);
         SyncLayerSizes(newIdx);
         GridLayers.SelectedIndex = newIdx;
-    }
-
-    private void GridLayers_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (GridLayers.SelectedItem is not LayerRow row) return;
-        CmbLayerType.SelectedItem = row.Type;
-        TxtInputSize.Text = row.InputSize.ToString();
-        TxtOutputSize.Text = row.OutputSize.ToString();
-        CmbActivation.SelectedItem = row.Activation;
-        CmbInitializer.SelectedItem = row.Initializer;
-        if (row.Type == "BatchNorm")
-        {
-            TxtBnMomentum.Text = row.Momentum.ToString(CultureInfo.InvariantCulture);
-            TxtBnEpsilon.Text = row.Epsilon.ToString(CultureInfo.InvariantCulture);
-        }
-        else if (row.Type == "Dropout")
-        {
-            TxtBnMomentum.Text = row.DropoutRate.ToString(CultureInfo.InvariantCulture);
-            TxtBnEpsilon.Text = "0";
-        }
-        else if (row.Type == "Conv2D")
-        {
-            TxtBnMomentum.Text = row.KernelSize.ToString(CultureInfo.InvariantCulture);
-            TxtBnEpsilon.Text = row.Padding.ToString(CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            TxtBnMomentum.Text = "0";
-            TxtBnEpsilon.Text = "0";
-        }
-        UpdateLayerSchema();
-    }
-
-    private void CmbLayerType_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        UpdateLayerSchema();
-    }
-
-    private void UpdateLayerSchema()
-    {
-        var type = CmbLayerType.SelectedItem?.ToString() ?? "Dense";
-        var def = HyperAI_WPF.Services.LayerRegistry.Get(type);
-        var s = def.Schema;
-
-        LblActivation.Visibility = CmbActivation.Visibility = s.ShowActivation ? Visibility.Visible : Visibility.Collapsed;
-        LblInitializer.Visibility = CmbInitializer.Visibility = s.ShowInitializer ? Visibility.Visible : Visibility.Collapsed;
-        LblInputSize.Visibility = TxtInputSize.Visibility = s.ShowInput ? Visibility.Visible : Visibility.Collapsed;
-        LblOutputSize.Visibility = TxtOutputSize.Visibility = s.ShowOutput ? Visibility.Visible : Visibility.Collapsed;
-        LblOutputSize.Text = s.OutputLabel;
-        TxtOutputSize.IsReadOnly = type == "BatchNorm";
-        TxtOutputSize.Background = type == "BatchNorm" ? System.Windows.Media.Brushes.WhiteSmoke : System.Windows.Media.Brushes.White;
-
-        LblParam1.Visibility = TxtBnMomentum.Visibility = s.ShowParam1 ? Visibility.Visible : Visibility.Collapsed;
-        LblParam2.Visibility = s.ShowParam2 ? Visibility.Visible : Visibility.Collapsed; TxtBnEpsilon.Visibility = s.ShowParam2 ? Visibility.Visible : Visibility.Collapsed;
-        LblParam1.Text = s.Param1Label;
-        LblParam2.Text = s.Param2Label;
-
-        // Layer description hint in status area if available
-        if (!string.IsNullOrWhiteSpace(s.Description) && _runState == RunState.Idle)
-            LblStatus.Text = s.Description;
-
-        if (type == "BatchNorm")
-        {
-            int features = GetAutoFeaturesForEditor();
-            if (features > 0) TxtOutputSize.Text = features.ToString();
-            if (string.IsNullOrWhiteSpace(TxtBnMomentum.Text) || TxtBnMomentum.Text == "0") TxtBnMomentum.Text = "0.9";
-            if (string.IsNullOrWhiteSpace(TxtBnEpsilon.Text) || TxtBnEpsilon.Text == "0") TxtBnEpsilon.Text = "0.00001";
-        }
-        else if (type == "Dropout")
-        {
-            if (string.IsNullOrWhiteSpace(TxtBnMomentum.Text) || TxtBnMomentum.Text == "0") TxtBnMomentum.Text = "0.2";
-        }
-    }
-
-    private int GetAutoFeaturesForEditor()
-    {
-        int idx = GridLayers.SelectedIndex;
-        if (idx > 0 && idx <= Layers.Count)
-        {
-            var prev = Layers[idx - 1];
-            return GetLayerOutputSize(prev);
-        }
-        if (Layers.Count > 0)
-        {
-            var last = Layers[^1];
-            return GetLayerOutputSize(last);
-        }
-        return 0;
-    }
-
-    private void UpdateLayer_Click(object sender, RoutedEventArgs e)
-    {
-        int i = GridLayers.SelectedIndex;
-        if (i < 0 || i >= Layers.Count)
-        {
-            MessageBox.Show(this, "Select a layer to update.", "Network", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        Layers[i] = ReadLayerFromEditor();
-        SyncLayerSizes(i);
-        GridLayers.SelectedIndex = i;
     }
 
     private void ClearLogs_Click(object sender, RoutedEventArgs e)
@@ -744,27 +760,26 @@ public partial class MainWindow : Window
         _predictionSnapshots.Clear();
         _lastPredictionDetails.Clear();
         _batchStep = 0;
-        TxtChartInfo.Text = "No data yet.";
         if (SldPredictionSnapshot != null)
         {
             SldPredictionSnapshot.Minimum = 0;
             SldPredictionSnapshot.Maximum = 0;
             SldPredictionSnapshot.Value = 0;
         }
-        if (TxtSnapshotInfo != null) TxtSnapshotInfo.Text = "no snapshots";
+        if (TxtSnapshotInfo != null) TxtSnapshotInfo.Text = "0/0";
         DrawPredictionChart();
     }
 
     private void DrawChart()
     {
-        ChartRenderer.DrawLine(PlotValidation, "Validation loss (per epoch)", _validationLossPoints, "#1E90FF", ChkShowValidation?.IsChecked == true, 0.0, "");
-        ChartRenderer.DrawLine(PlotBatch, "Batch loss (per batch)", _batchLossPoints, "#FF4500", ChkShowBatch?.IsChecked == true, 0.0, "");
+        ChartRenderer.DrawLine(PlotValidation, "Validation loss (per epoch)", _validationLossPoints, "#1E90FF", true, 0.0, "");
+        ChartRenderer.DrawLine(PlotBatch, "Batch loss (per batch)", _batchLossPoints, "#FF4500", true, 0.0, "");
 
         var smoothed = ChartRenderer.BuildMovingAverage(_batchLossPoints, 10);
-        ChartRenderer.DrawLine(PlotSmoothed, "Smoothed batch loss (moving average)", smoothed, "#3CB371", ChkShowSmoothed?.IsChecked == true, 0.0, "");
+        ChartRenderer.DrawLine(PlotSmoothed, "Smoothed batch loss (moving average)", smoothed, "#3CB371", true, 0.0, "");
 
         var delta = ChartRenderer.BuildDelta(_validationLossPoints);
-        ChartRenderer.DrawLine(PlotDelta, "Validation loss change (delta per epoch)", delta, "#9370DB", ChkShowValidation?.IsChecked == true, 0.0, "No change");
+        ChartRenderer.DrawLine(PlotDelta, "Validation loss change (delta per epoch)", delta, "#9370DB", true, 0.0, "No change");
         DrawPredictionChart();
     }
 
@@ -772,10 +787,10 @@ public partial class MainWindow : Window
     {
         if (_predictionPoints.Count == 0)
         {
-            ChartRenderer.DrawScatter(PlotPredictions, "Predictions (after training)", new List<(double x, double y, int label)>());
+            ChartRenderer.DrawScatter(PlotPredictions, "", new List<(double x, double y, int label)>(), showLegend: false);
             return;
         }
-        ChartRenderer.DrawScatter(PlotPredictions, "Validation predictions (color = predicted class)", _predictionPoints);
+        ChartRenderer.DrawScatter(PlotPredictions, "", _predictionPoints, showLegend: false);
     }
 
     private static void ApplyLogFilter(System.Windows.Controls.DataGrid grid, ObservableCollection<LogRow> source, string? filter)
@@ -823,7 +838,7 @@ public partial class MainWindow : Window
         SldPredictionSnapshot.Minimum = 0;
         SldPredictionSnapshot.Maximum = 0;
         SldPredictionSnapshot.Value = 0;
-        TxtSnapshotInfo.Text = "no snapshots";
+        TxtSnapshotInfo.Text = "0/0";
         _lastRunConfig = ui;
         TxtRunSummary.Text = "Run summary: running...";
         _cts = new CancellationTokenSource();
@@ -833,7 +848,7 @@ public partial class MainWindow : Window
         {
             var runner = new HyperAI_WPF.Services.TrainingRunner();
             var progress = new Progress<ProgressInfo>(p => Dispatcher.BeginInvoke(() => ReportProgress(p)));
-            var minLogLevel = LogLevel.Information;
+            var minLogLevel = Enum.TryParse<LogLevel>(CmbLogLevel?.SelectedItem?.ToString(), out var lvl) ? lvl : LogLevel.Information;
             var result = await Task.Run(() => runner.RunAsync(ui, _logSink, progress, _cts.Token, minLogLevel));
 
             _lastResult = result;
@@ -841,7 +856,6 @@ public partial class MainWindow : Window
             _lastPredictionDetails.AddRange(result.Predictions);
             RenderPredictionPoints();
             var (correct, wrong) = CountPredictionCorrectness(_lastPredictionDetails);
-            TxtPreviewLegend.Text = $"Predictions shown: {_lastPredictionDetails.Count}. Correct: {correct}, Wrong: {wrong}. (Validation set, first 2 features)";
 
             var confusion = BuildConfusionMatrix(_lastPredictionDetails);
             var suggestions = BuildSuggestions(ui, result, _lastTrainLoss, _bestValLoss, _bestValEpoch, result.CompletedEpochs);
@@ -879,11 +893,6 @@ public partial class MainWindow : Window
             _cts?.Dispose();
             _cts = null;
         }
-    }
-    private void LayerType_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        UpdateLayerSchema();
     }
 
     private void MoveLayerUp_Click(object sender, RoutedEventArgs e) => MoveUp_Click(sender, e);
@@ -1120,10 +1129,9 @@ public partial class MainWindow : Window
                 SldPredictionSnapshot.Minimum = 0;
                 SldPredictionSnapshot.Maximum = _predictionSnapshots.Count - 1;
                 SldPredictionSnapshot.Value = _predictionSnapshots.Count - 1; // triggers render
-                TxtSnapshotInfo.Text = $"epoch {p.Snapshot.Epoch} ({_predictionSnapshots.Count} snapshots)";
+                TxtSnapshotInfo.Text = $"{_predictionSnapshots.Count}/{_predictionSnapshots.Count}";
             }
             TxtRunSummary.Text = $"Run summary: Epoch {p.Epoch}/{p.TotalEpochs} | Best val: {(_bestValEpoch > 0 ? _bestValLoss.ToString("F6") : "n/a")} (ep {_bestValEpoch}) | Last train: {_lastTrainLoss:F6} | Last val: {(_bestValEpoch > 0 ? _lastValLoss.ToString("F6") : "n/a")}";
-            TxtChartInfo.Text = $"Validation points: {_validationLossPoints.Count} | Batch points: {_batchLossPoints.Count} | Latest validation loss: {p.Loss:F6}";
             shouldDraw = true;
         }
         else
@@ -1134,15 +1142,14 @@ public partial class MainWindow : Window
             if (_batchLossPoints.Count > maxBatchPoints)
                 _batchLossPoints.RemoveRange(0, _batchLossPoints.Count - maxBatchPoints);
 
-            if (_batchLossPoints.Count % 25 == 0)
-            {
-                TxtChartInfo.Text = $"Validation points: {_validationLossPoints.Count} | Batch points: {_batchLossPoints.Count} | Latest batch loss: {p.Loss:F6}";
-                shouldDraw = true;
-            }
+            shouldDraw = (DateTime.UtcNow - _lastChartDrawUtc).TotalMilliseconds >= 100;
         }
 
         if (shouldDraw)
+        {
+            _lastChartDrawUtc = DateTime.UtcNow;
             DrawChart();
+        }
     }
 
     private readonly Queue<string> _progressLines = new();
@@ -1259,8 +1266,7 @@ public partial class MainWindow : Window
             if (data.TrainData.Rank != 2 || data.TrainData.Shape[1] < 1)
             {
                 TxtPreviewInfo.Text = $"Dataset: {data.Name}. {data.Details}. Scatter preview is available for 2D feature datasets; image datasets are shown by training metrics/prediction counts.";
-                TxtPreviewLegend.Text = "Image dataset loaded (NCHW). Use training to see loss/accuracy; scatter preview is for 2D datasets.";
-                ChartRenderer.DrawScatter(PlotDatasetPreview, $"Dataset: {data.Name} (image/NCHW)", new List<(double x, double y, int label)>());
+                ChartRenderer.DrawScatter(PlotDatasetPreview, "", new List<(double x, double y, int label)>(), showLegend: false);
                 return;
             }
             var points = new List<(double x, double y, int label)>();
@@ -1273,9 +1279,8 @@ public partial class MainWindow : Window
                 int label = ArgMaxLabel(data.TrainLabels, i);
                 points.Add((x, y, label));
             }
-            ChartRenderer.DrawScatter(PlotDatasetPreview, $"Dataset preview: {data.Name}", points);
+            ChartRenderer.DrawScatter(PlotDatasetPreview, "", points, showLegend: true, smallLegend: true);
             TxtPreviewInfo.Text = $"Showing {points.Count} points from {data.Name}. {data.Details}";
-            TxtPreviewLegend.Text = "Each color represents a class/label. Preview uses first 2 input features.";
         }
         catch (Exception ex)
         {
@@ -1300,8 +1305,7 @@ public partial class MainWindow : Window
         _lastPredictionDetails.AddRange(snap.Points);
         RenderPredictionPoints();
         var (correct, wrong) = CountPredictionCorrectness(_lastPredictionDetails);
-        TxtSnapshotInfo.Text = $"epoch {snap.Epoch} ({idx + 1}/{_predictionSnapshots.Count})";
-        TxtPreviewLegend.Text = $"Snapshot epoch {snap.Epoch}: {snap.Points.Count} points. Correct: {correct}, Wrong: {wrong}.";
+        TxtSnapshotInfo.Text = $"{idx + 1}/{_predictionSnapshots.Count}";
     }
 
     private void RenderPredictionPoints()
@@ -1314,7 +1318,7 @@ public partial class MainWindow : Window
             _predictionPoints.Add((p.X, p.Y, colorClass));
         }
         string title = showCorrectness ? "Validation predictions (green=correct, red=wrong)" : "Validation predictions (color = predicted class)";
-        ChartRenderer.DrawScatter(PlotPredictions, title, _predictionPoints);
+        ChartRenderer.DrawScatter(PlotPredictions, "", _predictionPoints, showLegend: false);
     }
 
     private static string BuildSuggestions(UiRunConfig ui, RunResult result, float lastTrainLoss, float bestValLoss, int bestValEpoch, int completedEpochs)
@@ -1396,8 +1400,6 @@ public partial class MainWindow : Window
         if (!IsLoaded) return;
         RenderPredictionPoints();
         var (correct, wrong) = CountPredictionCorrectness(_lastPredictionDetails);
-        if (_lastPredictionDetails.Count > 0)
-            TxtPreviewLegend.Text = $"Predictions shown: {_lastPredictionDetails.Count}. Correct: {correct}, Wrong: {wrong}. (Validation set, first 2 features)";
     }
 
     private void AddHistoryRow(UiRunConfig ui, string status, float valLoss, float accuracy, string note)
@@ -1573,31 +1575,43 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowColumnsEditor(string title, System.Windows.Controls.ListView list)
+    private void ShowColumnsEditor(System.Windows.Controls.ListView list, FrameworkElement? anchor = null)
     {
         var all = GetAllColumns(list);
-        var win = new Window { Title = title, Width = 280, Height = 340, WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this, ResizeMode = ResizeMode.NoResize };
-        var root = new System.Windows.Controls.DockPanel { Margin = new Thickness(12) };
-        var sp = new System.Windows.Controls.StackPanel();
+        var sp = new System.Windows.Controls.StackPanel { Margin = new Thickness(10) };
+        sp.Children.Add(new System.Windows.Controls.TextBlock { Text = "Columns", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         foreach (var col in all)
         {
             var captured = col;
-            var cb = new System.Windows.Controls.CheckBox { Content = col.Header?.ToString() ?? "(column)", IsChecked = IsColumnVisible(list, captured), Margin = new Thickness(0, 4, 0, 4) };
+            var cb = new System.Windows.Controls.CheckBox { Content = col.Header?.ToString() ?? "(column)", IsChecked = IsColumnVisible(list, captured), Margin = new Thickness(0, 3, 0, 3), MinWidth = 140 };
             cb.Checked += (_, _) => { SetColumnVisible(list, all, captured, true); SaveUiSettings(); };
             cb.Unchecked += (_, _) => { SetColumnVisible(list, all, captured, false); SaveUiSettings(); };
             sp.Children.Add(cb);
         }
-        var close = new System.Windows.Controls.Button { Content = "Close", Width = 80, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
-        close.Click += (_, _) => win.Close();
-        System.Windows.Controls.DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom);
-        root.Children.Add(close);
-        root.Children.Add(sp);
-        win.Content = root;
-        win.ShowDialog();
+        var border = new System.Windows.Controls.Border
+        {
+            Background = (System.Windows.Media.Brush)FindResource("ApplicationBackgroundBrush"),
+            BorderBrush = (System.Windows.Media.Brush)FindResource("ControlElevationBorderBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Child = sp,
+            Padding = new Thickness(4),
+            MinWidth = 180
+        };
+        var popup = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = anchor ?? (FrameworkElement)list,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            StaysOpen = false,
+            Child = border,
+            AllowsTransparency = true,
+            PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade
+        };
+        popup.IsOpen = true;
     }
 
-    private void LogColumns_Click(object sender, RoutedEventArgs e) => ShowColumnsEditor("Log columns", GridLogs);
-    private void HistoryColumns_Click(object sender, RoutedEventArgs e) => ShowColumnsEditor("History columns", GridHistory);
+    private void LogColumns_Click(object sender, RoutedEventArgs e) => ShowColumnsEditor(GridLogs, sender as FrameworkElement);
+    private void HistoryColumns_Click(object sender, RoutedEventArgs e) => ShowColumnsEditor(GridHistory, sender as FrameworkElement);
     private void SaveHistoryToDisk()
     {
         if (_loadingHistory) return;

@@ -53,14 +53,14 @@ public sealed class TrainingRunner
         var snapshots = new System.Collections.Generic.List<PredictionSnapshot>();
         trainer.BatchCompleted += (e, b, l) =>
         {
-            if (b == 1 || b == totalBatches || b % 10 == 0)
+            if (b == 1 || b == totalBatches || b % 5 == 0)
                 progress.Report(new ProgressInfo(e, trainer.Epochs, b, totalBatches, l));
         };
         trainer.EpochCompleted += (e, _, _) => completedEpochs = e;
         trainer.EpochMetricsAvailable += (m) =>
         {
             PredictionSnapshot? snap = null;
-            if (m.Epoch == 1 || m.Epoch == m.TotalEpochs || m.Epoch % 5 == 0)
+            if (true) // every epoch for live prediction updates
             {
                 try
                 {
