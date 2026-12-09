@@ -1,4 +1,4 @@
-﻿using HyperMath.src.Core.ActivationFunctions;
+using HyperMath.src.Core.ActivationFunctions;
 using HyperMath.src.Core.Tensor;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -189,7 +189,7 @@ namespace HyperMath.src.Core.LossFunctions
 
         private void ValidateInputs(Tensor<T> predictions, Tensor<T> targets)
         {
-            if (!predictions.Shape.SequenceEqual(targets.Shape))
+            if (!predictions.ShapeReadOnlySpan.SequenceEqual(targets.ShapeReadOnlySpan))
             {
                 throw new ArgumentException(
                     $"Shape mismatch: predictions {predictions.GetShapeString()} vs " +
@@ -268,7 +268,7 @@ namespace HyperMath.src.Core.LossFunctions
     //    //    var term2 = (T.One - targets).Multiply(logOneMinusPredictions);
 
     //    //    var lossTensor = term1.Add(term2).MultiplyScalar(-T.One);
-    //    //    var loss = lossTensor.Sum() / T.CreateChecked(predictions.Shape[0]);
+    //    //    var loss = lossTensor.Sum() / T.CreateChecked(predictions.ShapeUnsafeRef[0]);
 
     //    //    return loss;
     //    //}
@@ -289,7 +289,7 @@ namespace HyperMath.src.Core.LossFunctions
     //        var term2 = targets.OneSubtract().Multiply(logOneMinusPredictions);
 
     //        var lossTensor = term1.Add(term2).MultiplyScalar(-T.One);
-    //        var loss = lossTensor.Sum() / T.CreateChecked(predictions.Shape[0]);
+    //        var loss = lossTensor.Sum() / T.CreateChecked(predictions.ShapeUnsafeRef[0]);
 
 
     //        if (_logger.IsEnabled(LogLevel.Debug))
@@ -319,13 +319,13 @@ namespace HyperMath.src.Core.LossFunctions
     //    //    var clippedPredictions = predictions.Clip(eps, oneMinusEps);
 
     //    //    var grad = clippedPredictions.Subtract(targets).Divide(clippedPredictions.Multiply(clippedPredictions.OneSubtract()));
-    //    //    grad = grad.DivideScalar(T.CreateChecked(predictions.Shape[0]));
+    //    //    grad = grad.DivideScalar(T.CreateChecked(predictions.ShapeUnsafeRef[0]));
     //    //    return grad;
     //    //}
 
     //    public Tensor<T> ComputeGradient(Tensor<T> predictions, Tensor<T> targets)
     //    {
-    //        var grad = predictions.Subtract(targets).DivideScalar(T.CreateChecked(predictions.Shape[0]));
+    //        var grad = predictions.Subtract(targets).DivideScalar(T.CreateChecked(predictions.ShapeUnsafeRef[0]));
 
     //        if (_logger.IsEnabled(LogLevel.Debug))
     //        {

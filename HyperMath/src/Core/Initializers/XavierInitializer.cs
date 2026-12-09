@@ -1,4 +1,4 @@
-﻿using HyperMath.src.Core.Tensor;
+using HyperMath.src.Core.Tensor;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Numerics;
@@ -22,11 +22,11 @@ namespace HyperMath.src.Core.Initializers
 
         public void Initialize(Tensor<T> tensor)
         {
-            if (tensor.Shape.Length == 0)
+            if (tensor.Rank == 0)
                 return;
 
-            int fanIn = tensor.Shape[0];
-            int fanOut = tensor.Shape.Length > 1 ? tensor.Shape[^1] : tensor.Shape[0];
+            int fanIn = tensor.ShapeUnsafeRef[0];
+            int fanOut = tensor.Rank > 1 ? tensor.ShapeUnsafeRef[^1] : tensor.ShapeUnsafeRef[0];
             if (fanIn <= 0) fanIn = 1;
             if (fanOut <= 0) fanOut = 1;
 

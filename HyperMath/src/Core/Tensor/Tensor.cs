@@ -111,6 +111,10 @@ namespace HyperMath.src.Core.Tensor
 
         public int[] Shape => (int[])shape.Clone();
         public int[] Strides => (int[])strides.Clone();
+        internal ReadOnlySpan<int> ShapeReadOnlySpan => shape;
+        internal ReadOnlySpan<int> StridesReadOnlySpan => strides;
+        internal int[] ShapeUnsafeRef => shape;
+        internal int[] StridesUnsafeRef => strides;
         public int Rank => shape.Length;
         public int TotalSize => totalSize;
         public int Offset => this.offset;

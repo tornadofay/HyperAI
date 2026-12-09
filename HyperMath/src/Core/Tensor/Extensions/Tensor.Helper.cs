@@ -14,7 +14,7 @@ namespace HyperMath.src.Core.Tensor
             if (Rank < 2) throw new InvalidOperationException("SetRow requires at least a 2D tensor.");
 
             // Allow rowTensor to have the same rank if its first dimension is 1
-            if (rowTensor.Rank == Rank && rowTensor.Shape[0] == 1)
+            if (rowTensor.Rank == Rank && rowTensor.ShapeUnsafeRef[0] == 1)
             {
                 rowTensor = rowTensor.Reshape(rowTensor.Shape.Skip(1).ToArray());
             }

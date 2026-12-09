@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -26,7 +26,7 @@ namespace HyperMath.src.Core.LossFunctions
 
     //    public T ComputeLoss(Tensor<T> predictions, Tensor<T> target, bool fromLogits = true)
     //    {
-    //        //int batchSize = predictions.Shape[0];
+    //        //int batchSize = predictions.ShapeUnsafeRef[0];
     //        //_targets = target;
     //        //_probabilities = predictions.CloneAsTensor();
 
@@ -51,8 +51,8 @@ namespace HyperMath.src.Core.LossFunctions
 
 
 
-    //        int batchSize = predictions.Shape[0];
-    //        int featureShape = predictions.Shape[_axis];
+    //        int batchSize = predictions.ShapeUnsafeRef[0];
+    //        int featureShape = predictions.ShapeUnsafeRef[_axis];
     //        _targets = target;
 
     //        if (fromLogits)
@@ -113,13 +113,13 @@ namespace HyperMath.src.Core.LossFunctions
 
     //    public Tensor<T> ComputeGradient(Tensor<T> predicted, Tensor<T> target)
     //    {
-    //        //int batchSize = predicted.Shape[0];
+    //        //int batchSize = predicted.ShapeUnsafeRef[0];
     //        //var softmax = predicted.Softmax(axis: -1);
     //        //var grad = predicted.Subtract(target).DivideScalar(T.CreateChecked(batchSize));
 
 
-    //        int batchSize = _probabilities.Shape[0];
-    //        int featureShape = predicted.Shape[_axis];
+    //        int batchSize = _probabilities.ShapeUnsafeRef[0];
+    //        int featureShape = predicted.ShapeUnsafeRef[_axis];
 
     //        var grad = _probabilities.Subtract(_targets);//.DivideScalar(T.CreateChecked(batchSize));
 
@@ -155,8 +155,8 @@ namespace HyperMath.src.Core.LossFunctions
     //    //{
     //    //    // Assume target is one-hot encoded
 
-    //    //    int batchSize = logits.Shape[0];
-    //    //    int numClasses = logits.Shape[1];
+    //    //    int batchSize = logits.ShapeUnsafeRef[0];
+    //    //    int numClasses = logits.ShapeUnsafeRef[1];
     //    //    T epsilon = T.CreateChecked(1e-12);
 
     //    //    T loss = T.Zero;
@@ -186,8 +186,8 @@ namespace HyperMath.src.Core.LossFunctions
     //    //{
     //    //    // Gradient is softmax(logits) - target
 
-    //    //    int batchSize = logits.Shape[0];
-    //    //    int numClasses = logits.Shape[1];
+    //    //    int batchSize = logits.ShapeUnsafeRef[0];
+    //    //    int numClasses = logits.ShapeUnsafeRef[1];
     //    //    T epsilon = T.CreateChecked(1e-12);
 
     //    //    var gradLogits = new Tensor<T>(batchSize, numClasses);

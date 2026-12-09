@@ -98,9 +98,9 @@ namespace HyperMath.src.Core.Tensor
             if (axis != 0)
                 throw new NotImplementedException("Only axis 0 is supported for variance computation.");
 
-            var variance = new Tensor<T>(new int[] { 1, this.Shape[1] });
-            int batchSize = this.Shape[0];
-            int cols = this.Shape[1];
+            var variance = new Tensor<T>(new int[] { 1, this.ShapeUnsafeRef[1] });
+            int batchSize = this.ShapeUnsafeRef[0];
+            int cols = this.ShapeUnsafeRef[1];
             Span<T> dst = variance.storage.Span;
             ReadOnlySpan<T> src = storage.Span;
             ReadOnlySpan<T> meanSpan = mean.storage.Span;

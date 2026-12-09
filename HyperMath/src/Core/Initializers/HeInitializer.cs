@@ -39,7 +39,7 @@ namespace HyperMath.src.Core.Initializers
 
         public void Initialize(Tensor<T> tensor)
         {
-            int fanIn = tensor.Shape.Length > 0 ? tensor.Shape[0] : 1;
+            int fanIn = tensor.Rank > 0 ? tensor.ShapeUnsafeRef[0] : 1;
             double stdDev = Math.Sqrt(2.0 / fanIn);
             T stdDevT = T.CreateChecked(stdDev);
 
@@ -67,7 +67,7 @@ namespace HyperMath.src.Core.Initializers
 
         //public void Initialize(Tensor<T> tensor)
         //{
-        //    int fanIn = tensor.Shape[0]; // Assuming tensor is 2D: [fanIn, fanOut]
+        //    int fanIn = tensor.ShapeUnsafeRef[0]; // Assuming tensor is 2D: [fanIn, fanOut]
         //    double stdDev = Math.Sqrt(2.0 / fanIn);
 
         //    tensor.ScalarInPlaceOperation(_ =>

@@ -63,7 +63,7 @@ namespace HyperMath.src.Core.ActivationFunctions
                 throw new ArgumentException("The feature dimension size must be divisible by the number of pieces.", nameof(input));
             int inputFeatures = inputFeaturesPieces / pieces;
 
-            if (gradOutput.Shape.Length != 2 || gradOutput.Shape[0] != batchSize || gradOutput.Shape[1] != inputFeatures)
+            if (gradOutput.Rank != 2 || gradOutput.ShapeUnsafeRef[0] != batchSize || gradOutput.ShapeUnsafeRef[1] != inputFeatures)
                 throw new ArgumentException("gradOutput tensor must have shape [batch_size, input_features].", nameof(gradOutput));
 
             var reshapedInput = input.Reshape(batchSize, inputFeatures, pieces);

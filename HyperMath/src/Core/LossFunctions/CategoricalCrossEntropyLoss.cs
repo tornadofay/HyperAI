@@ -1,4 +1,4 @@
-﻿using HyperMath.src.Core.Tensor;
+using HyperMath.src.Core.Tensor;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using System;
@@ -58,14 +58,14 @@ namespace HyperMath.src.Core.LossFunctions
             try
             {
                 // Fused fast path: 2D logits/probs, axis=last, no label smoothing.
-                if (!_useLabelSmoothing && predictions.Shape.Length == 2 && target.Shape.Length == 2 && predictions.IsContiguous() && target.IsContiguous())
+                if (!_useLabelSmoothing && predictions.Rank == 2 && target.Rank == 2 && predictions.IsContiguous() && target.IsContiguous())
                 {
-                    int fusedAxis = _axis < 0 ? predictions.Shape.Length + _axis : _axis;
+                    int fusedAxis = _axis < 0 ? predictions.Rank + _axis : _axis;
                     if (fusedAxis == 1)
                     {
-                        int batch = predictions.Shape[0];
-                        int classes = predictions.Shape[1];
-                        var pTensor = new Tensor<T>(predictions.Shape.ToArray());
+                        int batch = predictions.ShapeUnsafeRef[0];
+                        int classes = predictions.ShapeUnsafeRef[1];
+                        var pTensor = new Tensor<T>(predictions.Shape);
                         var pSpan = predictions.storage.Span;
                         var tSpan = target.storage.Span;
                         var oSpan = pTensor.storage.Span;
@@ -118,10 +118,10 @@ namespace HyperMath.src.Core.LossFunctions
                         return meanLossFast;
                     }
                 }
-                int batchSize = predictions.Shape[0];
-                int axis = _axis < 0 ? predictions.Shape.Length + _axis : _axis;
-                if (axis < 0 || axis >= predictions.Shape.Length) throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
-                int numClasses = predictions.Shape[axis];
+                int batchSize = predictions.ShapeUnsafeRef[0];
+                int axis = _axis < 0 ? predictions.Rank + _axis : _axis;
+                if (axis < 0 || axis >= predictions.Rank) throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
+                int numClasses = predictions.ShapeUnsafeRef[axis];
 
                 // Apply softmax if inputs are logits
                 if (fromLogits)
@@ -176,7 +176,7 @@ namespace HyperMath.src.Core.LossFunctions
                     ? _smoothedTargets ?? throw new InvalidOperationException("Smoothed targets not found")
                     : target;
 
-                int batchSize = predicted.Shape[0];
+                int batchSize = predicted.ShapeUnsafeRef[0];
                 T batchSizeFactor = T.One / T.CreateChecked(batchSize);
 
                 Tensor<T> gradient;
@@ -217,8 +217,8 @@ namespace HyperMath.src.Core.LossFunctions
         private Tensor<T> ComputeSoftmax(Tensor<T> logits)
         {
             // Numerically stable softmax implementation
-            int axis = _axis < 0 ? logits.Shape.Length + _axis : _axis;
-            if (axis < 0 || axis >= logits.Shape.Length) throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
+            int axis = _axis < 0 ? logits.Rank + _axis : _axis;
+            if (axis < 0 || axis >= logits.Rank) throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
             var maxLogits = logits.Max(axis: axis, keepDims: true);
             var shiftedLogits = logits.Subtract(maxLogits);
             var expLogits = shiftedLogits.Exp();
@@ -232,7 +232,7 @@ namespace HyperMath.src.Core.LossFunctions
             if (predictions == null || target == null)
                 throw new ArgumentNullException(predictions == null ? nameof(predictions) : nameof(target));
 
-            if (!predictions.Shape.SequenceEqual(target.Shape))
+            if (!predictions.ShapeReadOnlySpan.SequenceEqual(target.ShapeReadOnlySpan))
                 throw new ArgumentException($"Shape mismatch: predictions {predictions.GetShapeString()} vs target {target.GetShapeString()}");
         }
 

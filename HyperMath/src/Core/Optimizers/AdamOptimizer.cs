@@ -44,7 +44,8 @@ namespace HyperMath.src.Core.Optimizers
             this.beta1 = beta1;
             this.beta2 = beta2;
             this.epsilon = T.CreateChecked(1e-12);
-            optimizerStates = new Dictionary<Tensor<T>, (Tensor<T> m, Tensor<T> v, int t)>();
+            // Key by parameter tensor identity, not tensor value/content.
+            optimizerStates = new Dictionary<Tensor<T>, (Tensor<T> m, Tensor<T> v, int t)>(ReferenceEqualityComparer.Instance);
             _logger = logger ?? NullLogger<AdamOptimizer<T>>.Instance;
         }
 

@@ -717,6 +717,48 @@ namespace HyperMath.src.Core.Tensor
             throw new InvalidOperationException("Cannot broadcast empty tensor");
         }
 
+        /// <summary>
+        /// Reduces a broadcasted tensor back to an original operand shape by summing over
+        /// broadcasted axes (including prepended leading axes). Used for backward passes.
+        /// </summary>
+        internal Tensor<T> ReduceToBroadcastShape(int[] originalShape)
+        {
+            if (originalShape == null) throw new ArgumentNullException(nameof(originalShape));
+            if (ShapeArraysEqual(this.shape, originalShape)) return this;
+
+            var grad = this;
+            int rankDiff = grad.shape.Length - originalShape.Length;
+            if (rankDiff < 0)
+                throw new InvalidOperationException($"Cannot reduce gradient rank {grad.shape.Length} to larger original rank {originalShape.Length}.");
+
+            // Sum leading dimensions that were prepended during broadcasting.
+            for (int i = 0; i < rankDiff; i++)
+                grad = grad.Sum(0, keepDims: false);
+
+            // Sum axes that were broadcast from size 1 to size N.
+            for (int i = 0; i < originalShape.Length; i++)
+            {
+                if (originalShape[i] == 1 && grad.shape[i] != 1)
+                    grad = grad.Sum(i, keepDims: true);
+                else if (originalShape[i] != grad.shape[i])
+                    throw new InvalidOperationException($"Cannot reduce shape [{string.Join(",", grad.shape)}] to original shape [{string.Join(",", originalShape)}].");
+            }
+
+            if (!ShapeArraysEqual(grad.shape, originalShape))
+                grad = grad.Reshape(originalShape);
+
+            return grad;
+        }
+
+        private static bool ShapeArraysEqual(int[] a, int[] b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] != b[i]) return false;
+            return true;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void ThrowBroadcastShapeException(int[] shapeA, int[] shapeB, int dimension)
         {

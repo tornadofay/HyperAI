@@ -122,7 +122,9 @@ namespace HyperMath.src.Core.Tensor
 
             if (IsPooled && array.Length > 0)
             {
-                ArrayPool<T>.Shared.Return(array, clearArray: true);
+                // Return without clearing for performance. Pooled buffers may contain stale
+                // values; callers must request/perform clearing when they need zeroed memory.
+                ArrayPool<T>.Shared.Return(array, clearArray: false);
             }
         }
 

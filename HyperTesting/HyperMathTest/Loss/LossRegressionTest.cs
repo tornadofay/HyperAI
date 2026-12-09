@@ -64,6 +64,26 @@ public class LossRegressionTest
         AssertTensorClose(num, grad, 1e-2f);
     }
 
+    [TestMethod]
+    public void MeanSquaredError_BroadcastGradient_ReducesToPredictedShape()
+    {
+        var loss = new MeanSquaredError<float>();
+        // predicted broadcasts over columns: [3,1] vs target [3,4]
+        var pred = new Tensor<float>(new float[] { 0.5f, -1.0f, 2.0f }, new int[] { 3, 1 });
+        var target = new Tensor<float>(new float[]
+        {
+            0.0f, 1.0f, -1.0f, 2.0f,
+            1.0f, 0.0f, -2.0f, -1.0f,
+            2.0f, 2.0f, 1.0f,  3.0f
+        }, new int[] { 3, 4 });
+
+        var grad = loss.ComputeGradient(pred, target);
+        var num = NumericalGradient(pred, target, (p, t) => loss.ComputeLoss(p, t));
+
+        CollectionAssert.AreEqual(new[] { 3, 1 }, grad.Shape);
+        AssertTensorClose(num, grad, 1e-2f);
+    }
+
     private static Tensor<float> NumericalGradient(Tensor<float> pred, Tensor<float> target, Func<Tensor<float>, Tensor<float>, float> lossFn, float eps = 1e-3f)
     {
         var grad = new Tensor<float>((int[])pred.Shape.Clone());

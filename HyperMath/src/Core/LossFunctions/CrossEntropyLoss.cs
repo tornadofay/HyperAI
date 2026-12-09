@@ -1,4 +1,4 @@
-﻿using HyperMath.src.Core.Tensor;
+using HyperMath.src.Core.Tensor;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
@@ -40,19 +40,19 @@ namespace HyperMath.src.Core.LossFunctions
         {
             ValidateInputs(predictions, target);
 
-            int batchSize = predictions.Shape[0];
-            int axis = _axis < 0 ? predictions.Shape.Length + _axis : _axis;
-            if (axis < 0 || axis >= predictions.Shape.Length) throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
-            int featureShape = predictions.Shape[axis];
+            int batchSize = predictions.ShapeUnsafeRef[0];
+            int axis = _axis < 0 ? predictions.Rank + _axis : _axis;
+            if (axis < 0 || axis >= predictions.Rank) throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
+            int featureShape = predictions.ShapeUnsafeRef[axis];
 
             try
             {
                 // Fused fast path: 2D contiguous, axis=last.
-                if (predictions.Shape.Length == 2 && target.Shape.Length == 2 && predictions.IsContiguous() && target.IsContiguous() && axis == 1)
+                if (predictions.Rank == 2 && target.Rank == 2 && predictions.IsContiguous() && target.IsContiguous() && axis == 1)
                 {
-                    int batch = predictions.Shape[0];
-                    int classes = predictions.Shape[1];
-                    var pTensor = new Tensor<T>(predictions.Shape.ToArray());
+                    int batch = predictions.ShapeUnsafeRef[0];
+                    int classes = predictions.ShapeUnsafeRef[1];
+                    var pTensor = new Tensor<T>(predictions.Shape);
                     var pSpan = predictions.storage.Span;
                     var tSpan = target.storage.Span;
                     var oSpan = pTensor.storage.Span;
@@ -148,7 +148,7 @@ namespace HyperMath.src.Core.LossFunctions
                     throw new InvalidOperationException("ComputeLoss must be called before ComputeGradient");
                 }
 
-                int batchSize = predicted.Shape[0];
+                int batchSize = predicted.ShapeUnsafeRef[0];
                 T batchSizeFactor = T.One / T.CreateChecked(batchSize);
 
                 Tensor<T> gradient;
@@ -176,8 +176,8 @@ namespace HyperMath.src.Core.LossFunctions
         private Tensor<T> ComputeSoftmax(Tensor<T> logits)
         {
             // Compute softmax with improved numerical stability
-            int axis = _axis < 0 ? logits.Shape.Length + _axis : _axis;
-            if (axis < 0 || axis >= logits.Shape.Length)
+            int axis = _axis < 0 ? logits.Rank + _axis : _axis;
+            if (axis < 0 || axis >= logits.Rank)
                 throw new ArgumentOutOfRangeException(nameof(axis), "Axis is out of range.");
 
             var maxLogits = logits.Max(axis: axis, keepDims: true);
@@ -193,7 +193,7 @@ namespace HyperMath.src.Core.LossFunctions
             if (predictions == null || target == null)
                 throw new ArgumentNullException(predictions == null ? nameof(predictions) : nameof(target));
 
-            if (!predictions.Shape.SequenceEqual(target.Shape))
+            if (!predictions.ShapeReadOnlySpan.SequenceEqual(target.ShapeReadOnlySpan))
                 throw new ArgumentException($"Shape mismatch: predictions {predictions.GetShapeString()} vs target {target.GetShapeString()}");
         }
 

@@ -39,8 +39,10 @@ namespace HyperMath.src.Core.LossFunctions
         public Tensor<T> ComputeGradient(Tensor<T> predicted, Tensor<T> target, bool fromLogits = true)
         {
             var diff = predicted.Subtract(target);
-            T scale = T.CreateChecked(2) / T.CreateChecked(predicted.TotalSize);
+            // Use broadcasted element count (matches ComputeLoss denominator).
+            T scale = T.CreateChecked(2) / T.CreateChecked(diff.TotalSize);
             var grad = diff.MultiplyScalar(scale);
+            grad = grad.ReduceToBroadcastShape(predicted.Shape);
             if (_logger.IsEnabled(LogLevel.Debug))
             {
                 _logger.LogDebug("Compute Gradient completed with Predictions Shape: [{PredictionsShape}], Target Shape: [{TargetShape}], Gradient Shape: [{grad}]",
