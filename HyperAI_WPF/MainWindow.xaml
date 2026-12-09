@@ -78,16 +78,16 @@
                                     <ComboBox x:Name="CmbDifficulty" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" SelectionChanged="Dataset_Changed"/>
 
                                     <TextBlock Grid.Row="1" Grid.Column="2" Text="Classes" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtSpiralClasses" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Text="3" TextChanged="DatasetParam_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtSpiralClasses" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="3" SmallChange="1" Minimum="2" SpinButtonPlacementMode="Compact" ValueChanged="DatasetParam_ValueChanged"/>
 
                                     <TextBlock Grid.Row="2" Text="Samples / class" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtSpiralSamples" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Text="1000" TextChanged="DatasetParam_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtSpiralSamples" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="1000" SmallChange="50" Minimum="10" SpinButtonPlacementMode="Compact" ValueChanged="DatasetParam_ValueChanged"/>
 
                                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Random seed" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Text="42" TextChanged="DatasetParam_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="42" SmallChange="1" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="DatasetParam_ValueChanged"/>
 
                                     <TextBlock Grid.Row="3" Text="Custom CSV split (val)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Text="0.2" TextChanged="Config_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Value="0.2" SmallChange="0.05" Minimum="0.05" Maximum="0.95" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
 
                                     <TextBlock Grid.Row="4" Text="Custom CSV path" VerticalAlignment="Center" Margin="0,0,8,8"/>
                                     <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
@@ -185,38 +185,53 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
 
-                                    <TextBlock Text="Batch size" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtBatchSize" Grid.Column="1" Margin="0,0,12,8" Text="128" TextChanged="Config_TextChanged"/>
+                                    <TextBlock Text="Loss function" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
+                                    <ComboBox x:Name="CmbLoss" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8"/>
 
-                                    <TextBlock Grid.Column="2" Text="Epochs" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtEpochs" Grid.Column="3" Margin="0,0,0,8" Text="100" TextChanged="Config_TextChanged"/>
+                                    <TextBlock Grid.Row="1" Text="Batch size" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                                    <ui:NumberBox x:Name="TxtBatchSize" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" Value="128" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
 
-                                    <TextBlock Grid.Row="1" Text="Learning rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtLearningRate" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" Text="0.01" TextChanged="Config_TextChanged"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Epochs" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                                    <ui:NumberBox x:Name="TxtEpochs" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="100" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
 
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Optimizer" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ComboBox x:Name="CmbOptimizer" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" SelectionChanged="Optimizer_Changed"/>
-
-                                    <TextBlock Grid.Row="2" Text="Loss function" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ComboBox x:Name="CmbLoss" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8"/>
+                                    <TextBlock Grid.Row="2" Text="Learning rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                                    <ui:NumberBox x:Name="TxtLearningRate" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="0.01" SmallChange="0.001" Minimum="0.000001" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
 
                                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Gradient clip (0 = off)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtGradientClip" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Text="1.0" TextChanged="Config_TextChanged"/>
-
-                                    <CheckBox x:Name="ChkEarlyStopping" Grid.Row="3" Grid.ColumnSpan="2" Content="Enable early stopping" Margin="0,0,0,8" IsChecked="True" Checked="Config_CheckedChanged" Unchecked="Config_CheckedChanged"/>
-
-                                    <TextBlock Grid.Row="4" Text="Early stop patience" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBox x:Name="TxtEarlyStopPatience" Grid.Row="4" Grid.Column="1" Margin="0,0,12,0" Text="5" TextChanged="Config_TextChanged"/>
-
-                                    <TextBlock Grid.Row="4" Grid.Column="2" Text="Early stop min delta" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBox x:Name="TxtEarlyStopMinDelta" Grid.Row="4" Grid.Column="3" Margin="0,0,0,0" Text="0" TextChanged="Config_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtGradientClip" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="1.0" SmallChange="0.1" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
                                 </Grid>
                             </GroupBox>
 
-                            <GroupBox Header="Optimizer details" Padding="10" Margin="0,0,0,10">
+                            <GroupBox Header="Optimizer" Padding="10" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Text="Optimizer" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
+                                    <ComboBox x:Name="CmbOptimizer" Grid.Column="1" Margin="0,0,0,8" SelectionChanged="Optimizer_Changed"/>
+
+                                    <TextBlock Grid.Row="1" Text="Adam beta1" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                                    <ui:NumberBox x:Name="TxtAdamBeta1" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Value="0.9" SmallChange="0.01" Minimum="0" Maximum="0.999999" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
+
+                                    <TextBlock Grid.Row="2" Text="Adam beta2" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                                    <ui:NumberBox x:Name="TxtAdamBeta2" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Value="0.999" SmallChange="0.001" Minimum="0" Maximum="0.999999" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
+
+                                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap"
+                                               Text="Adam betas apply only when Optimizer = Adam. SGD uses learning rate only (momentum is not exposed by the current API)."/>
+                                </Grid>
+                            </GroupBox>
+
+                            <GroupBox Header="Early stopping" Padding="10" Margin="0,0,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="170"/>
@@ -228,12 +243,14 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="Adam beta1" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtAdamBeta1" Grid.Column="1" Margin="0,0,12,8" Text="0.9" TextChanged="Config_TextChanged"/>
-                                    <TextBlock Grid.Column="2" Text="Adam beta2" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtAdamBeta2" Grid.Column="3" Margin="0,0,0,8" Text="0.999" TextChanged="Config_TextChanged"/>
-                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Foreground="Gray" TextWrapping="Wrap"
-                                               Text="Adam betas apply only when Optimizer = Adam. SGD uses learning rate only (momentum is not exposed by the current API)."/>
+
+                                    <CheckBox x:Name="ChkEarlyStopping" Grid.ColumnSpan="4" Content="Enable early stopping" Margin="0,0,0,8" IsChecked="True" Checked="Config_CheckedChanged" Unchecked="Config_CheckedChanged"/>
+
+                                    <TextBlock Grid.Row="1" Text="Early stop patience" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ui:NumberBox x:Name="TxtEarlyStopPatience" Grid.Row="1" Grid.Column="1" Margin="0,0,12,0" Value="5" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Early stop min delta" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ui:NumberBox x:Name="TxtEarlyStopMinDelta" Grid.Row="1" Grid.Column="3" Margin="0,0,0,0" Value="0" SmallChange="0.0001" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
                                 </Grid>
                             </GroupBox>
 
@@ -255,16 +272,16 @@
                                     <ComboBox x:Name="CmbRegularization" Grid.Column="1" Margin="0,0,12,8" SelectionChanged="Regularization_Changed"/>
 
                                     <TextBlock Grid.Column="2" Text="Lambda" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtRegularizationLambda" Grid.Column="3" Margin="0,0,0,8" Text="0.0001" TextChanged="Config_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtRegularizationLambda" Grid.Column="3" Margin="0,0,0,8" Value="0.0001" SmallChange="0.0001" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
 
                                     <TextBlock Grid.Row="1" Text="LR scheduler" VerticalAlignment="Center" Margin="0,0,8,8"/>
                                     <ComboBox x:Name="CmbScheduler" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" SelectionChanged="Scheduler_Changed"/>
 
                                     <TextBlock Grid.Row="1" Grid.Column="2" Text="Decay rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtSchedulerDecayRate" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Text="0.95" TextChanged="Config_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtSchedulerDecayRate" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="0.95" SmallChange="0.01" Minimum="0.000001" Maximum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
 
                                     <TextBlock Grid.Row="2" Text="Decay steps (epochs)" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBox x:Name="TxtSchedulerDecaySteps" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Text="10" TextChanged="Config_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtSchedulerDecaySteps" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="10" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
                                     <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center"
                                                Text="Exponential decay: lr = initial_lr * decay_rate^(epoch/decay_steps)."/>
                                 </Grid>
@@ -300,7 +317,7 @@
                                     <TextBlock Grid.Row="1" Text="Checkpoint folder" VerticalAlignment="Center" Margin="0,0,8,8"/>
                                     <TextBox x:Name="TxtCheckpointDirectory" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" Text="checkpoints" TextChanged="Config_TextChanged"/>
                                     <TextBlock Grid.Row="2" Text="Save every N epochs" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBox x:Name="TxtCheckpointInterval" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Text="10" TextChanged="Config_TextChanged"/>
+                                    <ui:NumberBox x:Name="TxtCheckpointInterval" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="10" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
                                     <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center" Text="Saves model checkpoints via Trainer/NeuralNetwork checkpoint API."/>
                                 </Grid>
                             </GroupBox>

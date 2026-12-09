@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using HyperMath.src.Core.ActivationFunctions;
 using HyperMath.src.Core.Initializers;
@@ -26,28 +26,28 @@ public partial class LayerEditorDialog : Window
         CmbLayerType.SelectedItem = LayerRegistry.Names.Contains(row.Type) ? row.Type : "Dense";
         CmbActivation.SelectedItem = string.IsNullOrWhiteSpace(row.Activation) ? "Relu" : row.Activation;
         CmbInitializer.SelectedItem = string.IsNullOrWhiteSpace(row.Initializer) ? "He" : row.Initializer;
-        TxtInputSize.Text = row.InputSize.ToString();
-        TxtOutputSize.Text = row.OutputSize.ToString();
+        TxtInputSize.Value = row.InputSize;
+        TxtOutputSize.Value = row.OutputSize;
 
         if (row.Type == "BatchNorm")
         {
-            TxtParam1.Text = row.Momentum.ToString(CultureInfo.InvariantCulture);
-            TxtParam2.Text = row.Epsilon.ToString(CultureInfo.InvariantCulture);
+            TxtParam1.Value = row.Momentum;
+            TxtParam2.Value = row.Epsilon;
         }
         else if (row.Type == "Dropout")
         {
-            TxtParam1.Text = row.DropoutRate.ToString(CultureInfo.InvariantCulture);
-            TxtParam2.Text = "0";
+            TxtParam1.Value = row.DropoutRate;
+            TxtParam2.Value = 0;
         }
         else if (row.Type == "Conv2D")
         {
-            TxtParam1.Text = row.KernelSize.ToString(CultureInfo.InvariantCulture);
-            TxtParam2.Text = row.Padding.ToString(CultureInfo.InvariantCulture);
+            TxtParam1.Value = row.KernelSize;
+            TxtParam2.Value = row.Padding;
         }
         else
         {
-            TxtParam1.Text = "0.9";
-            TxtParam2.Text = "0.00001";
+            TxtParam1.Value = 0.9;
+            TxtParam2.Value = 0.00001;
         }
 
         ApplySchema(row.Type);
@@ -81,8 +81,8 @@ public partial class LayerEditorDialog : Window
         {
             if (_suggestedFeatures > 0 && (!int.TryParse(TxtOutputSize.Text, out var f) || f <= 0))
                 TxtOutputSize.Text = _suggestedFeatures.ToString();
-            if (string.IsNullOrWhiteSpace(TxtParam1.Text) || TxtParam1.Text == "0") TxtParam1.Text = "0.9";
-            if (string.IsNullOrWhiteSpace(TxtParam2.Text) || TxtParam2.Text == "0") TxtParam2.Text = "0.00001";
+            if ((TxtParam1.Value ?? 0) == 0) TxtParam1.Value = 0.9;
+            if ((TxtParam2.Value ?? 0) == 0) TxtParam2.Value = 0.00001;
         }
         else if (type == "Dropout")
         {
@@ -97,10 +97,10 @@ public partial class LayerEditorDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        int.TryParse(TxtInputSize.Text, out var inSize);
-        int.TryParse(TxtOutputSize.Text, out var outSize);
-        float.TryParse(TxtParam1.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var p1);
-        float.TryParse(TxtParam2.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var p2);
+        int inSize = (int)Math.Round(TxtInputSize.Value ?? 1);
+        int outSize = (int)Math.Round(TxtOutputSize.Value ?? 1);
+        float p1 = (float)(TxtParam1.Value ?? 0);
+        float p2 = (float)(TxtParam2.Value ?? 0);
         var type = CmbLayerType.SelectedItem?.ToString() ?? "Dense";
 
         var row = new LayerRow(

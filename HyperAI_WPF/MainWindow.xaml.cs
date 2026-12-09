@@ -135,6 +135,24 @@ public partial class MainWindow : Window
         TryAutoPreview();
     }
 
+    private void Config_ValueChanged(object sender, Wpf.Ui.Controls.NumberBoxValueChangedEventArgs args)
+    {
+        if (!IsLoaded) return;
+        UpdateConfigValidation();
+    }
+
+    private void DatasetParam_ValueChanged(object sender, Wpf.Ui.Controls.NumberBoxValueChangedEventArgs args)
+    {
+        if (!IsLoaded || _suppressDatasetPreview) return;
+        UpdateConfigValidation();
+        TryAutoPreview();
+    }
+
+    private static int IntVal(Wpf.Ui.Controls.NumberBox? box, int fallback = 0) => (int)Math.Round(box?.Value ?? fallback);
+    private static double DoubleVal(Wpf.Ui.Controls.NumberBox? box, double fallback = 0) => box?.Value ?? fallback;
+    private static float FloatVal(Wpf.Ui.Controls.NumberBox? box, float fallback = 0) => (float)(box?.Value ?? fallback);
+    private static void SetVal(Wpf.Ui.Controls.NumberBox? box, double value) { if (box != null) box.Value = value; }
+
     private void Config_CheckedChanged(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
@@ -204,86 +222,86 @@ public partial class MainWindow : Window
         {
             case "XOR":
                 CmbLoss.SelectedItem = "BinaryCrossEntropy";
-                TxtBatchSize.Text = "4";
-                TxtEpochs.Text = "150";
-                TxtLearningRate.Text = "0.01";
-                TxtSpiralClasses.Text = "2";
-                TxtSpiralClasses.IsReadOnly = true;
+                SetVal(TxtBatchSize, 4);
+                SetVal(TxtEpochs, 150);
+                SetVal(TxtLearningRate, 0.01);
+                SetVal(TxtSpiralClasses, 2);
+                TxtSpiralClasses.IsEnabled = false;
                 break;
             case "Noisy XOR":
                 CmbLoss.SelectedItem = "BinaryCrossEntropy";
-                TxtBatchSize.Text = "32";
-                TxtEpochs.Text = "300";
-                TxtLearningRate.Text = "0.01";
-                TxtSpiralClasses.Text = "2";
-                TxtSpiralClasses.IsReadOnly = true;
-                if (string.IsNullOrWhiteSpace(TxtSpiralSamples.Text)) TxtSpiralSamples.Text = "200";
+                SetVal(TxtBatchSize, 32);
+                SetVal(TxtEpochs, 300);
+                SetVal(TxtLearningRate, 0.01);
+                SetVal(TxtSpiralClasses, 2);
+                TxtSpiralClasses.IsEnabled = false;
+                if (IntVal(TxtSpiralSamples, 0) <= 0) SetVal(TxtSpiralSamples, 200);
                 break;
             case "Spiral":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "3000";
-                TxtEpochs.Text = "200";
-                TxtLearningRate.Text = "0.01";
-                if (string.IsNullOrWhiteSpace(TxtSpiralClasses.Text) || TxtSpiralClasses.Text == "2") TxtSpiralClasses.Text = "3";
-                TxtSpiralClasses.IsReadOnly = false;
+                SetVal(TxtBatchSize, 3000);
+                SetVal(TxtEpochs, 200);
+                SetVal(TxtLearningRate, 0.01);
+                if (IntVal(TxtSpiralClasses, 2) == 2) SetVal(TxtSpiralClasses, 3);
+                TxtSpiralClasses.IsEnabled = true;
                 break;
             case "Circles":
             case "Moons":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "128";
-                TxtEpochs.Text = "200";
-                TxtLearningRate.Text = "0.01";
-                TxtSpiralClasses.Text = "2";
-                TxtSpiralClasses.IsReadOnly = true;
+                SetVal(TxtBatchSize, 128);
+                SetVal(TxtEpochs, 200);
+                SetVal(TxtLearningRate, 0.01);
+                SetVal(TxtSpiralClasses, 2);
+                TxtSpiralClasses.IsEnabled = false;
                 break;
             case "Gaussian Blobs":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "128";
-                TxtEpochs.Text = "150";
-                TxtLearningRate.Text = "0.01";
-                if (string.IsNullOrWhiteSpace(TxtSpiralClasses.Text) || TxtSpiralClasses.Text == "2") TxtSpiralClasses.Text = "3";
-                TxtSpiralClasses.IsReadOnly = false;
+                SetVal(TxtBatchSize, 128);
+                SetVal(TxtEpochs, 150);
+                SetVal(TxtLearningRate, 0.01);
+                if (IntVal(TxtSpiralClasses, 2) == 2) SetVal(TxtSpiralClasses, 3);
+                TxtSpiralClasses.IsEnabled = true;
                 break;
             case "Concentric Rings":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "128";
-                TxtEpochs.Text = "250";
-                TxtLearningRate.Text = "0.01";
-                if (string.IsNullOrWhiteSpace(TxtSpiralClasses.Text) || TxtSpiralClasses.Text == "2") TxtSpiralClasses.Text = "3";
-                TxtSpiralClasses.IsReadOnly = false;
+                SetVal(TxtBatchSize, 128);
+                SetVal(TxtEpochs, 250);
+                SetVal(TxtLearningRate, 0.01);
+                if (IntVal(TxtSpiralClasses, 2) == 2) SetVal(TxtSpiralClasses, 3);
+                TxtSpiralClasses.IsEnabled = true;
                 break;
             case "Checkerboard":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "128";
-                TxtEpochs.Text = "300";
-                TxtLearningRate.Text = "0.01";
-                TxtSpiralClasses.Text = "2";
-                TxtSpiralClasses.IsReadOnly = true;
+                SetVal(TxtBatchSize, 128);
+                SetVal(TxtEpochs, 300);
+                SetVal(TxtLearningRate, 0.01);
+                SetVal(TxtSpiralClasses, 2);
+                TxtSpiralClasses.IsEnabled = false;
                 break;
             case "Pinwheel":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "128";
-                TxtEpochs.Text = "300";
-                TxtLearningRate.Text = "0.01";
-                if (string.IsNullOrWhiteSpace(TxtSpiralClasses.Text) || int.TryParse(TxtSpiralClasses.Text, out var pc) && pc < 3) TxtSpiralClasses.Text = "5";
-                TxtSpiralClasses.IsReadOnly = false;
+                SetVal(TxtBatchSize, 128);
+                SetVal(TxtEpochs, 300);
+                SetVal(TxtLearningRate, 0.01);
+                if (IntVal(TxtSpiralClasses, 5) < 3) SetVal(TxtSpiralClasses, 5);
+                TxtSpiralClasses.IsEnabled = true;
                 break;
             case "Tiny Stripes (8x8, Conv2D)":
             case "Tiny Squares (8x8, Conv2D)":
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "32";
-                TxtEpochs.Text = "30";
-                TxtLearningRate.Text = "0.01";
-                TxtSpiralSamples.Text = "200";
-                TxtSpiralClasses.Text = "2";
-                TxtSpiralClasses.IsReadOnly = true;
+                SetVal(TxtBatchSize, 32);
+                SetVal(TxtEpochs, 30);
+                SetVal(TxtLearningRate, 0.01);
+                SetVal(TxtSpiralSamples, 200);
+                SetVal(TxtSpiralClasses, 2);
+                TxtSpiralClasses.IsEnabled = false;
                 break;
             default:
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy";
-                TxtBatchSize.Text = "64";
-                TxtEpochs.Text = "100";
-                TxtLearningRate.Text = "0.01";
-                TxtSpiralClasses.IsReadOnly = false;
+                SetVal(TxtBatchSize, 64);
+                SetVal(TxtEpochs, 100);
+                SetVal(TxtLearningRate, 0.01);
+                TxtSpiralClasses.IsEnabled = true;
                 break;
         }
     }
@@ -353,7 +371,7 @@ public partial class MainWindow : Window
         }
 
         int input = 2;
-        int classCount = Math.Max(2, int.TryParse(TxtSpiralClasses.Text, out var c) ? c : 3);
+        int classCount = Math.Max(2, IntVal(TxtSpiralClasses, 3));
         int output = dataset switch { "XOR" or "Noisy XOR" => 1, "Spiral" => classCount, "Circles" or "Moons" or "Checkerboard" => 2, "Gaussian Blobs" or "Concentric Rings" or "Pinwheel" => classCount, _ => classCount };
         string outAct = dataset is "XOR" or "Noisy XOR" ? "Sigmoid" : "Identity";
         bool binary = dataset is "XOR" or "Noisy XOR";
@@ -366,27 +384,27 @@ public partial class MainWindow : Window
             case "MLP Small (fast)":
                 Layers.Add(new LayerRow("Dense", input, 16, hidden, init));
                 Layers.Add(new LayerRow("Dense", 16, output, outAct, init));
-                TxtEpochs.Text = "120"; TxtBatchSize.Text = "64"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtEpochs, 120); SetVal(TxtBatchSize, 64); SetVal(TxtLearningRate, 0.01);
                 break;
             case "MLP Deep":
                 Layers.Add(new LayerRow("Dense", input, 64, hidden, init));
                 Layers.Add(new LayerRow("Dense", 64, 64, hidden, init));
                 Layers.Add(new LayerRow("Dense", 64, 64, hidden, init));
                 Layers.Add(new LayerRow("Dense", 64, output, outAct, init));
-                TxtEpochs.Text = "350"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtEpochs, 350); SetVal(TxtBatchSize, 128); SetVal(TxtLearningRate, 0.01);
                 break;
             case "MLP Wide":
                 Layers.Add(new LayerRow("Dense", input, 128, hidden, init));
                 Layers.Add(new LayerRow("Dense", 128, 64, hidden, init));
                 Layers.Add(new LayerRow("Dense", 64, output, outAct, init));
-                TxtEpochs.Text = "250"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.005";
+                SetVal(TxtEpochs, 250); SetVal(TxtBatchSize, 128); SetVal(TxtLearningRate, 0.005);
                 break;
             case "Tanh Deep":
                 Layers.Add(new LayerRow("Dense", input, 32, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 32, 32, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 32, 16, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 16, output, outAct, "Xavier"));
-                TxtEpochs.Text = "400"; TxtBatchSize.Text = binary ? "16" : "64"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtEpochs, 400); SetVal(TxtBatchSize, binary ? 16 : 64); SetVal(TxtLearningRate, 0.01);
                 break;
             case "BatchNorm + MLP":
                 Layers.Add(new LayerRow("Dense", input, 64, "Relu", "He"));
@@ -394,21 +412,21 @@ public partial class MainWindow : Window
                 Layers.Add(new LayerRow("Dense", 64, 64, "Relu", "He"));
                 Layers.Add(new LayerRow("BatchNorm", 64, 64, "None", "He", 0.2f, 0.9f, 0.00001f));
                 Layers.Add(new LayerRow("Dense", 64, output, outAct, "He"));
-                TxtEpochs.Text = "300"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtEpochs, 300); SetVal(TxtBatchSize, 128); SetVal(TxtLearningRate, 0.01);
                 break;
             default: // MLP Medium
                 Layers.Add(new LayerRow("Dense", input, 64, hidden, init));
                 Layers.Add(new LayerRow("Dense", 64, 64, hidden, init));
                 Layers.Add(new LayerRow("Dense", 64, output, outAct, init));
-                TxtEpochs.Text = "250"; TxtBatchSize.Text = "128"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtEpochs, 250); SetVal(TxtBatchSize, 128); SetVal(TxtLearningRate, 0.01);
                 break;
         }
 
         CmbLoss.SelectedItem = binary ? "BinaryCrossEntropy" : "CategoricalCrossEntropy";
         CmbOptimizer.SelectedItem = "Adam";
         ChkEarlyStopping.IsChecked = true;
-        TxtEarlyStopPatience.Text = "20";
-        TxtEarlyStopMinDelta.Text = "0.0001";
+        SetVal(TxtEarlyStopPatience, 20);
+        SetVal(TxtEarlyStopMinDelta, 0.0001);
         SyncLayerSizes(0);
         UpdateNetworkMap();
         UpdateConfigValidation();
@@ -424,20 +442,20 @@ public partial class MainWindow : Window
                 CmbDataset.SelectedItem = "XOR";
                 Layers.Add(new LayerRow("Dense", 2, 8, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 8, 1, "Sigmoid", "Xavier"));
-                TxtBatchSize.Text = "4"; TxtEpochs.Text = "300"; TxtLearningRate.Text = "0.05";
+                SetVal(TxtBatchSize, 4); SetVal(TxtEpochs, 300); SetVal(TxtLearningRate, 0.05);
                 CmbLoss.SelectedItem = "BinaryCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
                 ChkEarlyStopping.IsChecked = false;
                 break;
             case "Spiral":
                 CmbDataset.SelectedItem = "Spiral";
-                int spiralClasses = Math.Max(2, int.TryParse(TxtSpiralClasses.Text, out var sc) ? sc : 3);
+                int spiralClasses = Math.Max(2, IntVal(TxtSpiralClasses, 3));
                 Layers.Add(new LayerRow("Dense", 2, 64, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 64, 64, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 64, 64, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 64, spiralClasses, "Identity", "He"));
-                TxtBatchSize.Text = "256"; TxtEpochs.Text = "300"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 256); SetVal(TxtEpochs, 300); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "20"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 20); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Circles":
                 CmbDataset.SelectedItem = "Circles";
@@ -445,9 +463,9 @@ public partial class MainWindow : Window
                 Layers.Add(new LayerRow("Dense", 32, 32, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 32, 16, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 16, 2, "Identity", "He"));
-                TxtBatchSize.Text = "64"; TxtEpochs.Text = "300"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 64); SetVal(TxtEpochs, 300); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "20"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 20); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Moons":
                 CmbDataset.SelectedItem = "Moons";
@@ -455,39 +473,39 @@ public partial class MainWindow : Window
                 Layers.Add(new LayerRow("Dense", 32, 32, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 32, 16, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 16, 2, "Identity", "He"));
-                TxtBatchSize.Text = "64"; TxtEpochs.Text = "300"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 64); SetVal(TxtEpochs, 300); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "20"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 20); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Gaussian Blobs":
                 CmbDataset.SelectedItem = "Gaussian Blobs";
                 Layers.Add(new LayerRow("Dense", 2, 16, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 16, 16, "Relu", "He"));
-                Layers.Add(new LayerRow("Dense", 16, Math.Max(2, int.TryParse(TxtSpiralClasses.Text, out var bc) ? bc : 3), "Identity", "He"));
-                TxtBatchSize.Text = "64"; TxtEpochs.Text = "200"; TxtLearningRate.Text = "0.01";
+                Layers.Add(new LayerRow("Dense", 16, Math.Max(2, IntVal(TxtSpiralClasses, 3)), "Identity", "He"));
+                SetVal(TxtBatchSize, 64); SetVal(TxtEpochs, 200); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "15"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 15); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Noisy XOR":
                 CmbDataset.SelectedItem = "Noisy XOR";
                 Layers.Add(new LayerRow("Dense", 2, 16, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 16, 16, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 16, 1, "Sigmoid", "Xavier"));
-                TxtBatchSize.Text = "32"; TxtEpochs.Text = "400"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 32); SetVal(TxtEpochs, 400); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "BinaryCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "30"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 30); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Concentric Rings":
                 CmbDataset.SelectedItem = "Concentric Rings";
                 {
-                    int rc = Math.Max(2, int.TryParse(TxtSpiralClasses.Text, out var rcv) ? rcv : 3);
+                    int rc = Math.Max(2, IntVal(TxtSpiralClasses, 3));
                     Layers.Add(new LayerRow("Dense", 2, 32, "Relu", "He"));
                     Layers.Add(new LayerRow("Dense", 32, 32, "Relu", "He"));
                     Layers.Add(new LayerRow("Dense", 32, rc, "Identity", "He"));
                 }
-                TxtBatchSize.Text = "128"; TxtEpochs.Text = "300"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 128); SetVal(TxtEpochs, 300); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "20"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 20); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Checkerboard":
                 CmbDataset.SelectedItem = "Checkerboard";
@@ -495,22 +513,22 @@ public partial class MainWindow : Window
                 Layers.Add(new LayerRow("Dense", 64, 64, "Tanh", "Xavier"));
                 Layers.Add(new LayerRow("Dense", 64, 32, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 32, 2, "Identity", "He"));
-                TxtBatchSize.Text = "128"; TxtEpochs.Text = "400"; TxtLearningRate.Text = "0.005";
+                SetVal(TxtBatchSize, 128); SetVal(TxtEpochs, 400); SetVal(TxtLearningRate, 0.005);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "30"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 30); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Pinwheel":
                 CmbDataset.SelectedItem = "Pinwheel";
                 {
-                    int pc = Math.Max(3, int.TryParse(TxtSpiralClasses.Text, out var pcv) ? pcv : 5);
+                    int pc = Math.Max(3, IntVal(TxtSpiralClasses, 5));
                     Layers.Add(new LayerRow("Dense", 2, 64, "Relu", "He"));
                     Layers.Add(new LayerRow("Dense", 64, 64, "Relu", "He"));
                     Layers.Add(new LayerRow("Dense", 64, 64, "Relu", "He"));
                     Layers.Add(new LayerRow("Dense", 64, pc, "Identity", "He"));
                 }
-                TxtBatchSize.Text = "128"; TxtEpochs.Text = "400"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 128); SetVal(TxtEpochs, 400); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "25"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 25); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
             case "Tiny Stripes (8x8, Conv2D)":
             case "Tiny Squares (8x8, Conv2D)":
@@ -524,18 +542,18 @@ public partial class MainWindow : Window
                     Layers.Add(new LayerRow("Dense", 16 * 8 * 8, 32, "Relu", "He"));
                     Layers.Add(new LayerRow("Dense", 32, 2, "Identity", "He"));
                 }
-                TxtBatchSize.Text = "32"; TxtEpochs.Text = "25"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 32); SetVal(TxtEpochs, 25); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "5"; TxtEarlyStopMinDelta.Text = "0.001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 5); SetVal(TxtEarlyStopMinDelta, 0.001);
                 break;
             default:
                 CmbDataset.SelectedItem = "Custom (CSV)";
                 Layers.Add(new LayerRow("Dense", 2, 32, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 32, 16, "Relu", "He"));
                 Layers.Add(new LayerRow("Dense", 16, 2, "Identity", "He"));
-                TxtBatchSize.Text = "64"; TxtEpochs.Text = "200"; TxtLearningRate.Text = "0.01";
+                SetVal(TxtBatchSize, 64); SetVal(TxtEpochs, 200); SetVal(TxtLearningRate, 0.01);
                 CmbLoss.SelectedItem = "CategoricalCrossEntropy"; CmbOptimizer.SelectedItem = "Adam";
-                ChkEarlyStopping.IsChecked = true; TxtEarlyStopPatience.Text = "15"; TxtEarlyStopMinDelta.Text = "0.0001";
+                ChkEarlyStopping.IsChecked = true; SetVal(TxtEarlyStopPatience, 15); SetVal(TxtEarlyStopMinDelta, 0.0001);
                 break;
         }
         SyncLayerSizes(0);
@@ -916,28 +934,28 @@ public partial class MainWindow : Window
     {
         CmbDataset.SelectedItem = "Spiral";
         CmbDifficulty.SelectedItem = "Medium";
-        TxtSeed.Text = "42";
-        TxtValidationSplit.Text = "0.2";
-        TxtBatchSize.Text = "128";
-        TxtEpochs.Text = "100";
-        TxtLearningRate.Text = "0.01";
-        TxtGradientClip.Text = "1.0";
-        TxtAdamBeta1.Text = "0.9";
-        TxtAdamBeta2.Text = "0.999";
+        SetVal(TxtSeed, 42);
+        SetVal(TxtValidationSplit, 0.2);
+        SetVal(TxtBatchSize, 128);
+        SetVal(TxtEpochs, 100);
+        SetVal(TxtLearningRate, 0.01);
+        SetVal(TxtGradientClip, 1.0);
+        SetVal(TxtAdamBeta1, 0.9);
+        SetVal(TxtAdamBeta2, 0.999);
         CmbOptimizer.SelectedItem = "Adam";
         CmbLoss.SelectedItem = "CategoricalCrossEntropy";
         ChkEarlyStopping.IsChecked = true;
-        TxtEarlyStopPatience.Text = "5";
-        TxtEarlyStopMinDelta.Text = "0";
+        SetVal(TxtEarlyStopPatience, 5);
+        SetVal(TxtEarlyStopMinDelta, 0);
         CmbRegularization.SelectedItem = "None";
-        TxtRegularizationLambda.Text = "0.0001";
+        SetVal(TxtRegularizationLambda, 0.0001);
         CmbScheduler.SelectedItem = "None";
-        TxtSchedulerDecayRate.Text = "0.95";
-        TxtSchedulerDecaySteps.Text = "10";
+        SetVal(TxtSchedulerDecayRate, 0.95);
+        SetVal(TxtSchedulerDecaySteps, 10);
         ChkUseBatchArena.IsChecked = true;
         ChkEnableCheckpointing.IsChecked = false;
         TxtCheckpointDirectory.Text = "checkpoints";
-        TxtCheckpointInterval.Text = "10";
+        SetVal(TxtCheckpointInterval, 10);
         LoadPreset("Spiral");
         ApplyDatasetDefaults("Spiral");
         UpdateOptimizerUi();
@@ -1054,22 +1072,22 @@ public partial class MainWindow : Window
 
     private UiRunConfig CaptureUiConfig()
     {
-        int.TryParse(TxtSpiralSamples.Text, out var samples);
-        int.TryParse(TxtSpiralClasses.Text, out var classes);
-        int.TryParse(TxtSeed?.Text, out var seed);
-        float.TryParse(TxtValidationSplit?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var split);
-        int.TryParse(TxtBatchSize.Text, out var batch);
-        int.TryParse(TxtEpochs.Text, out var epochs);
-        float.TryParse(TxtLearningRate.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var lr);
-        int.TryParse(TxtEarlyStopPatience.Text, out var patience);
-        float.TryParse(TxtEarlyStopMinDelta.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var minDelta);
-        float.TryParse(TxtGradientClip?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var gradClip);
-        float.TryParse(TxtAdamBeta1?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var beta1);
-        float.TryParse(TxtAdamBeta2?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var beta2);
-        float.TryParse(TxtRegularizationLambda?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var regLambda);
-        float.TryParse(TxtSchedulerDecayRate?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var decayRate);
-        int.TryParse(TxtSchedulerDecaySteps?.Text, out var decaySteps);
-        int.TryParse(TxtCheckpointInterval?.Text, out var ckptInterval);
+        var samples = IntVal(TxtSpiralSamples, 1000);
+        var classes = IntVal(TxtSpiralClasses, 3);
+        var seed = IntVal(TxtSeed, 42);
+        var split = FloatVal(TxtValidationSplit, 0.2f);
+        var batch = IntVal(TxtBatchSize, 128);
+        var epochs = IntVal(TxtEpochs, 100);
+        var lr = FloatVal(TxtLearningRate, 0.01f);
+        var patience = IntVal(TxtEarlyStopPatience, 5);
+        var minDelta = FloatVal(TxtEarlyStopMinDelta, 0f);
+        var gradClip = FloatVal(TxtGradientClip, 1.0f);
+        var beta1 = FloatVal(TxtAdamBeta1, 0.9f);
+        var beta2 = FloatVal(TxtAdamBeta2, 0.999f);
+        var regLambda = FloatVal(TxtRegularizationLambda, 0.0001f);
+        var decayRate = FloatVal(TxtSchedulerDecayRate, 0.95f);
+        var decaySteps = IntVal(TxtSchedulerDecaySteps, 10);
+        var ckptInterval = IntVal(TxtCheckpointInterval, 10);
         return new UiRunConfig
         {
             Dataset = CmbDataset.SelectedItem?.ToString() ?? "Spiral",
@@ -1279,7 +1297,7 @@ public partial class MainWindow : Window
                 int label = ArgMaxLabel(data.TrainLabels, i);
                 points.Add((x, y, label));
             }
-            ChartRenderer.DrawScatter(PlotDatasetPreview, "", points, showLegend: true, smallLegend: true);
+            ChartRenderer.DrawScatter(PlotDatasetPreview, "", points, showLegend: false);
             TxtPreviewInfo.Text = $"Showing {points.Count} points from {data.Name}. {data.Details}";
         }
         catch (Exception ex)
@@ -1663,31 +1681,31 @@ public partial class MainWindow : Window
     {
         CmbDataset.SelectedItem = cfg.Dataset;
         CmbDifficulty.SelectedItem = string.IsNullOrWhiteSpace(cfg.Difficulty) ? "Medium" : cfg.Difficulty;
-        TxtSpiralSamples.Text = cfg.SpiralSamples.ToString();
-        TxtSpiralClasses.Text = cfg.SpiralClasses.ToString();
-        if (TxtSeed != null) TxtSeed.Text = cfg.SpiralSeed.ToString();
-        if (TxtValidationSplit != null) TxtValidationSplit.Text = cfg.ValidationSplit.ToString(CultureInfo.InvariantCulture);
+        SetVal(TxtSpiralSamples, (double)(cfg.SpiralSamples));
+        SetVal(TxtSpiralClasses, (double)(cfg.SpiralClasses));
+        if (TxtSeed != null) SetVal(TxtSeed, (double)(cfg.SpiralSeed));
+        if (TxtValidationSplit != null) SetVal(TxtValidationSplit, (double)(cfg.ValidationSplit));
         TxtCustomPath.Text = cfg.CustomPath ?? "";
-        TxtBatchSize.Text = cfg.BatchSize.ToString();
-        TxtEpochs.Text = cfg.Epochs.ToString();
-        TxtLearningRate.Text = cfg.LearningRate.ToString(CultureInfo.InvariantCulture);
+        SetVal(TxtBatchSize, (double)(cfg.BatchSize));
+        SetVal(TxtEpochs, (double)(cfg.Epochs));
+        SetVal(TxtLearningRate, (double)(cfg.LearningRate));
         ChkEarlyStopping.IsChecked = cfg.EarlyStop;
-        TxtEarlyStopPatience.Text = Math.Max(1, cfg.EarlyStopPatience).ToString();
-        TxtEarlyStopMinDelta.Text = Math.Max(0f, cfg.EarlyStopMinDelta).ToString(CultureInfo.InvariantCulture);
+        SetVal(TxtEarlyStopPatience, (double)(Math.Max(1, cfg.EarlyStopPatience)));
+        SetVal(TxtEarlyStopMinDelta, (double)(Math.Max(0f, cfg.EarlyStopMinDelta)));
         CmbOptimizer.SelectedItem = cfg.Optimizer;
         CmbLoss.SelectedItem = cfg.Loss;
-        if (TxtGradientClip != null) TxtGradientClip.Text = cfg.GradientClip.ToString(CultureInfo.InvariantCulture);
-        if (TxtAdamBeta1 != null) TxtAdamBeta1.Text = cfg.AdamBeta1.ToString(CultureInfo.InvariantCulture);
-        if (TxtAdamBeta2 != null) TxtAdamBeta2.Text = cfg.AdamBeta2.ToString(CultureInfo.InvariantCulture);
+        if (TxtGradientClip != null) SetVal(TxtGradientClip, (double)(cfg.GradientClip));
+        if (TxtAdamBeta1 != null) SetVal(TxtAdamBeta1, (double)(cfg.AdamBeta1));
+        if (TxtAdamBeta2 != null) SetVal(TxtAdamBeta2, (double)(cfg.AdamBeta2));
         if (CmbRegularization != null) CmbRegularization.SelectedItem = string.IsNullOrWhiteSpace(cfg.Regularization) ? "None" : cfg.Regularization;
-        if (TxtRegularizationLambda != null) TxtRegularizationLambda.Text = cfg.RegularizationLambda.ToString(CultureInfo.InvariantCulture);
+        if (TxtRegularizationLambda != null) SetVal(TxtRegularizationLambda, (double)(cfg.RegularizationLambda));
         if (CmbScheduler != null) CmbScheduler.SelectedItem = string.IsNullOrWhiteSpace(cfg.Scheduler) ? "None" : cfg.Scheduler;
-        if (TxtSchedulerDecayRate != null) TxtSchedulerDecayRate.Text = cfg.SchedulerDecayRate.ToString(CultureInfo.InvariantCulture);
-        if (TxtSchedulerDecaySteps != null) TxtSchedulerDecaySteps.Text = Math.Max(1, cfg.SchedulerDecaySteps).ToString();
+        if (TxtSchedulerDecayRate != null) SetVal(TxtSchedulerDecayRate, (double)(cfg.SchedulerDecayRate));
+        if (TxtSchedulerDecaySteps != null) SetVal(TxtSchedulerDecaySteps, (double)(Math.Max(1, cfg.SchedulerDecaySteps)));
         if (ChkUseBatchArena != null) ChkUseBatchArena.IsChecked = cfg.UseBatchArena;
         if (ChkEnableCheckpointing != null) ChkEnableCheckpointing.IsChecked = cfg.EnableCheckpointing;
         if (TxtCheckpointDirectory != null) TxtCheckpointDirectory.Text = string.IsNullOrWhiteSpace(cfg.CheckpointDirectory) ? "checkpoints" : cfg.CheckpointDirectory;
-        if (TxtCheckpointInterval != null) TxtCheckpointInterval.Text = Math.Max(1, cfg.CheckpointInterval).ToString();
+        if (TxtCheckpointInterval != null) SetVal(TxtCheckpointInterval, (double)(Math.Max(1, cfg.CheckpointInterval)));
 
         Layers.Clear();
         if (cfg.Layers != null)
@@ -1699,30 +1717,30 @@ public partial class MainWindow : Window
         UpdateNetworkMap();
         ApplyDatasetDefaults(cfg.Dataset ?? "Spiral");
         // restore values that ApplyDatasetDefaults may override
-        TxtSpiralSamples.Text = cfg.SpiralSamples.ToString();
-        TxtSpiralClasses.Text = cfg.SpiralClasses.ToString();
-        if (TxtSeed != null) TxtSeed.Text = cfg.SpiralSeed.ToString();
-        if (TxtValidationSplit != null) TxtValidationSplit.Text = cfg.ValidationSplit.ToString(CultureInfo.InvariantCulture);
-        TxtBatchSize.Text = cfg.BatchSize.ToString();
-        TxtEpochs.Text = cfg.Epochs.ToString();
-        TxtLearningRate.Text = cfg.LearningRate.ToString(CultureInfo.InvariantCulture);
+        SetVal(TxtSpiralSamples, (double)(cfg.SpiralSamples));
+        SetVal(TxtSpiralClasses, (double)(cfg.SpiralClasses));
+        if (TxtSeed != null) SetVal(TxtSeed, (double)(cfg.SpiralSeed));
+        if (TxtValidationSplit != null) SetVal(TxtValidationSplit, (double)(cfg.ValidationSplit));
+        SetVal(TxtBatchSize, (double)(cfg.BatchSize));
+        SetVal(TxtEpochs, (double)(cfg.Epochs));
+        SetVal(TxtLearningRate, (double)(cfg.LearningRate));
         ChkEarlyStopping.IsChecked = cfg.EarlyStop;
-        TxtEarlyStopPatience.Text = Math.Max(1, cfg.EarlyStopPatience).ToString();
-        TxtEarlyStopMinDelta.Text = Math.Max(0f, cfg.EarlyStopMinDelta).ToString(CultureInfo.InvariantCulture);
+        SetVal(TxtEarlyStopPatience, (double)(Math.Max(1, cfg.EarlyStopPatience)));
+        SetVal(TxtEarlyStopMinDelta, (double)(Math.Max(0f, cfg.EarlyStopMinDelta)));
         CmbOptimizer.SelectedItem = cfg.Optimizer;
         CmbLoss.SelectedItem = cfg.Loss;
-        if (TxtGradientClip != null) TxtGradientClip.Text = cfg.GradientClip.ToString(CultureInfo.InvariantCulture);
-        if (TxtAdamBeta1 != null) TxtAdamBeta1.Text = cfg.AdamBeta1.ToString(CultureInfo.InvariantCulture);
-        if (TxtAdamBeta2 != null) TxtAdamBeta2.Text = cfg.AdamBeta2.ToString(CultureInfo.InvariantCulture);
+        if (TxtGradientClip != null) SetVal(TxtGradientClip, (double)(cfg.GradientClip));
+        if (TxtAdamBeta1 != null) SetVal(TxtAdamBeta1, (double)(cfg.AdamBeta1));
+        if (TxtAdamBeta2 != null) SetVal(TxtAdamBeta2, (double)(cfg.AdamBeta2));
         if (CmbRegularization != null) CmbRegularization.SelectedItem = string.IsNullOrWhiteSpace(cfg.Regularization) ? "None" : cfg.Regularization;
-        if (TxtRegularizationLambda != null) TxtRegularizationLambda.Text = cfg.RegularizationLambda.ToString(CultureInfo.InvariantCulture);
+        if (TxtRegularizationLambda != null) SetVal(TxtRegularizationLambda, (double)(cfg.RegularizationLambda));
         if (CmbScheduler != null) CmbScheduler.SelectedItem = string.IsNullOrWhiteSpace(cfg.Scheduler) ? "None" : cfg.Scheduler;
-        if (TxtSchedulerDecayRate != null) TxtSchedulerDecayRate.Text = cfg.SchedulerDecayRate.ToString(CultureInfo.InvariantCulture);
-        if (TxtSchedulerDecaySteps != null) TxtSchedulerDecaySteps.Text = Math.Max(1, cfg.SchedulerDecaySteps).ToString();
+        if (TxtSchedulerDecayRate != null) SetVal(TxtSchedulerDecayRate, (double)(cfg.SchedulerDecayRate));
+        if (TxtSchedulerDecaySteps != null) SetVal(TxtSchedulerDecaySteps, (double)(Math.Max(1, cfg.SchedulerDecaySteps)));
         if (ChkUseBatchArena != null) ChkUseBatchArena.IsChecked = cfg.UseBatchArena;
         if (ChkEnableCheckpointing != null) ChkEnableCheckpointing.IsChecked = cfg.EnableCheckpointing;
         if (TxtCheckpointDirectory != null) TxtCheckpointDirectory.Text = string.IsNullOrWhiteSpace(cfg.CheckpointDirectory) ? "checkpoints" : cfg.CheckpointDirectory;
-        if (TxtCheckpointInterval != null) TxtCheckpointInterval.Text = Math.Max(1, cfg.CheckpointInterval).ToString();
+        if (TxtCheckpointInterval != null) SetVal(TxtCheckpointInterval, (double)(Math.Max(1, cfg.CheckpointInterval)));
         UpdateOptimizerUi();
         UpdateRegularizationUi();
         UpdateSchedulerUi();
