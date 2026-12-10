@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:views="clr-namespace:HyperAI_WPF.Views"
         mc:Ignorable="d"
         Title="HyperAI Training Studio" Height="940" Width="1560" MinHeight="760" MinWidth="1260"
         WindowStartupLocation="CenterScreen"
@@ -26,308 +26,36 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <GroupBox Header="Run &amp; Manage" Padding="10" Margin="0,0,0,10">
+            <GroupBox Header="Run &amp; Manage" Style="{DynamicResource SectionGroupBox}">
                 <StackPanel>
                     <WrapPanel VerticalAlignment="Center">
-                        <ui:Button x:Name="BtnRun" Content="Start Training" Appearance="Primary" MinWidth="130" Height="36" Margin="0,0,8,8" Padding="14,6" Click="Run_Click"/>
-                        <ui:Button x:Name="BtnStop" Content="Stop" Appearance="Secondary" MinWidth="84" Height="36" Margin="0,0,16,8" Padding="14,6" IsEnabled="False" Click="Stop_Click"/>
-                        <ui:Button Content="Save Config" Appearance="Secondary" MinWidth="100" Height="36" Margin="0,0,8,8" Padding="14,6" Click="SaveConfig_Click"/>
-                        <ui:Button Content="Load Config" Appearance="Secondary" MinWidth="100" Height="36" Margin="0,0,8,8" Padding="14,6" Click="LoadConfig_Click"/>
-                        <ui:Button Content="Export Result" Appearance="Secondary" MinWidth="104" Height="36" Margin="0,0,16,8" Padding="14,6" Click="ExportResult_Click"/>
-                        <ui:Button Content="Reset Defaults" Appearance="Secondary" MinWidth="104" Height="36" Margin="0,0,8,8" Padding="14,6" Click="ResetDefaults_Click"/>
-                        <ui:Button Content="Clear Charts" Appearance="Secondary" MinWidth="100" Height="36" Margin="0,0,0,8" Padding="14,6" Click="ClearChart_Click"/>
+                        <ui:Button x:Name="BtnRun" Content="Start Training" Appearance="Primary" MinWidth="130" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding RunCommand}"/>
+                        <ui:Button x:Name="BtnStop" Content="Stop" Style="{DynamicResource SecondaryButton}" MinWidth="84" Height="36" Margin="0,0,16,8" Padding="14,6" Command="{Binding StopCommand}"/>
+                        <ui:Button Content="Save Config" Style="{DynamicResource SecondaryButton}" MinWidth="100" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding SaveConfigCommand}"/>
+                        <ui:Button Content="Load Config" Style="{DynamicResource SecondaryButton}" MinWidth="100" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding LoadConfigCommand}"/>
+                        <ui:Button Content="Export Result" Style="{DynamicResource SecondaryButton}" MinWidth="104" Height="36" Margin="0,0,16,8" Padding="14,6" Command="{Binding ExportResultCommand}"/>
+                        <ui:Button Content="Reset Defaults" Style="{DynamicResource SecondaryButton}" MinWidth="104" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding ResetDefaultsCommand}"/>
+                        <ui:Button Content="Clear Charts" Style="{DynamicResource SecondaryButton}" MinWidth="100" Height="36" Margin="0,0,0,8" Padding="14,6" Command="{Binding ClearChartCommand}"/>
                     </WrapPanel>
-                    <TextBlock x:Name="TxtConfigValidation" Text="Ready." Foreground="#2E7D32" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="TxtRunSummary" Text="Run summary: (no runs yet)" Foreground="#444" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="TxtConfigValidation" Text="{Binding ConfigValidationText}" Foreground="{Binding ConfigValidationForeground}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtRunSummary" Text="{Binding RunSummaryText}" Foreground="#444" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </GroupBox>
 
-            <TabControl Grid.Row="1" Margin="0,6,0,0" Padding="0">
-                <TabControl.Resources>
-                    <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-                        <Setter Property="Padding" Value="18,9"/>
-                        <Setter Property="FontSize" Value="13"/>
-                        <Setter Property="MinWidth" Value="96"/>
-                        <Setter Property="FontWeight" Value="SemiBold"/>
-                    </Style>
-                </TabControl.Resources>
+            <TabControl Grid.Row="1" Margin="0,6,0,0" Padding="0" ItemContainerStyle="{DynamicResource AppTabItem}">
                 <TabItem Header="Dataset">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="10">
-                            <GroupBox Header="Dataset source" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Text="Dataset" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
-                                    <ComboBox x:Name="CmbDataset" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,10" MinHeight="30" FontSize="13" SelectionChanged="Dataset_Changed"/>
-
-                                    <TextBlock Grid.Row="1" Text="Difficulty (synthetic)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ComboBox x:Name="CmbDifficulty" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" SelectionChanged="Dataset_Changed"/>
-
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Classes" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtSpiralClasses" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="3" SmallChange="1" Minimum="2" SpinButtonPlacementMode="Compact" ValueChanged="DatasetParam_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="2" Text="Samples / class" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtSpiralSamples" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="1000" SmallChange="50" Minimum="10" SpinButtonPlacementMode="Compact" ValueChanged="DatasetParam_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Random seed" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="42" SmallChange="1" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="DatasetParam_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="3" Text="Custom CSV split (val)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Value="0.2" SmallChange="0.05" Minimum="0.05" Maximum="0.95" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="4" Text="Custom CSV path" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
-                                        <Button Content="Browse..." DockPanel.Dock="Right" Padding="10,2" Margin="8,0,0,0" Click="BrowseCsv_Click"/>
-                                        <TextBox x:Name="TxtCustomPath" TextChanged="Config_TextChanged"/>
-                                    </DockPanel>
-
-                                    <TextBlock Grid.Row="5" Grid.ColumnSpan="4" Foreground="Gray" TextWrapping="Wrap"
-                                               Text="Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column."/>
-                                </Grid>
-                            </GroupBox>
-
-                            <GroupBox Header="Quick tip" Padding="10">
-                                <TextBlock TextWrapping="Wrap" Foreground="Gray" Text="Choose a dataset, then go to the Network tab to pick a preset (auto-adjusts to dataset inputs/outputs) and train from the top Run &amp; Manage bar."/>
-                            </GroupBox>
-                        </StackPanel>
-                    </ScrollViewer>
+                    <views:DatasetView x:Name="DatasetView"/>
                 </TabItem>
 
                 <TabItem Header="Network">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="10">
-                            <GroupBox Header="Preset networks" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <ComboBox x:Name="CmbNetworkPreset" Margin="0,0,10,6" SelectionChanged="NetworkPreset_Changed"/>
-                                    <ui:Button Grid.Column="1" Content="Apply Preset" Appearance="Primary" Padding="12,6" Margin="0,0,0,6" Click="ApplyNetworkPreset_Click"/>
-                                    <TextBlock x:Name="TxtPresetHint" Grid.Row="1" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap"
-                                               Text="Presets auto-adjust to the selected dataset (input/output/classes). Choose one to experiment quickly."/>
-                                </Grid>
-                            </GroupBox>
-                            <GroupBox Header="Network builder" Padding="10" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="Build your network by adding or editing layers. Dense layers auto-adjust sizes; BatchNorm features follow the previous output." TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,8"/>
-
-                                    <WrapPanel Margin="0,0,0,8">
-                                        <ui:Button Content="Add Layer" Appearance="Primary" Margin="0,0,8,8" Click="AddLayer_Click">
-                                            <ui:Button.Icon><ui:SymbolIcon Symbol="Add24"/></ui:Button.Icon>
-                                        </ui:Button>
-                                        <ui:Button Content="Edit Selected" Appearance="Secondary" Margin="0,0,8,8" Click="EditLayer_Click">
-                                            <ui:Button.Icon><ui:SymbolIcon Symbol="Edit24"/></ui:Button.Icon>
-                                        </ui:Button>
-                                        <ui:Button Content="Remove" Appearance="Secondary" Margin="0,0,8,8" Click="RemoveLayer_Click">
-                                            <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24"/></ui:Button.Icon>
-                                        </ui:Button>
-                                        <ui:Button Content="Move Up" Appearance="Secondary" Margin="0,0,8,8" Padding="8,4" FontSize="12" Click="MoveLayerUp_Click">
-                                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUp16" FontSize="12"/></ui:Button.Icon>
-                                        </ui:Button>
-                                        <ui:Button Content="Move Down" Appearance="Secondary" Margin="0,0,8,8" Padding="8,4" FontSize="12" Click="MoveLayerDown_Click">
-                                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDown16" FontSize="12"/></ui:Button.Icon>
-                                        </ui:Button>
-                                    </WrapPanel>
-
-                                    <ListView x:Name="GridLayers" Height="220" Margin="0,0,0,8" SelectionMode="Single" BorderThickness="1" BorderBrush="#D9DEE5" MouseDoubleClick="GridLayers_MouseDoubleClick">
-                                        <ListView.View>
-                                            <GridView>
-                                                <GridViewColumn Header="Layer" DisplayMemberBinding="{Binding Type}" Width="90"/>
-                                                <GridViewColumn Header="In" DisplayMemberBinding="{Binding InputSize}" Width="60"/>
-                                                <GridViewColumn Header="Out" DisplayMemberBinding="{Binding OutputSize}" Width="60"/>
-                                                <GridViewColumn Header="Activation" DisplayMemberBinding="{Binding Activation}" Width="110"/>
-                                                <GridViewColumn Header="Initializer" DisplayMemberBinding="{Binding Initializer}" Width="90"/>
-                                                <GridViewColumn Header="Params" DisplayMemberBinding="{Binding ParamSummary}" Width="180"/>
-                                            </GridView>
-                                        </ListView.View>
-                                    </ListView>
-
-                                    <TextBlock x:Name="TxtLayerValidation" Foreground="#B26A00" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="TxtNetworkSummary" Text="Network: (not configured)" FontFamily="Consolas" TextWrapping="Wrap" Foreground="#333"/>
-                                </StackPanel>
-                            </GroupBox>
-                        </StackPanel>
-                    </ScrollViewer>
+                    <views:NetworkView x:Name="NetworkView"/>
                 </TabItem>
 
                 <TabItem Header="Training">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="10">
-                            <GroupBox Header="Core training settings" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Text="Loss function" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
-                                    <ComboBox x:Name="CmbLoss" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8"/>
-
-                                    <TextBlock Grid.Row="1" Text="Batch size" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtBatchSize" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" Value="128" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Epochs" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtEpochs" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="100" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="2" Text="Learning rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtLearningRate" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="0.01" SmallChange="0.001" Minimum="0.000001" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Gradient clip (0 = off)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtGradientClip" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="1.0" SmallChange="0.1" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-                                </Grid>
-                            </GroupBox>
-
-                            <GroupBox Header="Optimizer" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Text="Optimizer" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
-                                    <ComboBox x:Name="CmbOptimizer" Grid.Column="1" Margin="0,0,0,8" SelectionChanged="Optimizer_Changed"/>
-
-                                    <TextBlock Grid.Row="1" Text="Adam beta1" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtAdamBeta1" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Value="0.9" SmallChange="0.01" Minimum="0" Maximum="0.999999" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="2" Text="Adam beta2" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtAdamBeta2" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Value="0.999" SmallChange="0.001" Minimum="0" Maximum="0.999999" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap"
-                                               Text="Adam betas apply only when Optimizer = Adam. SGD uses learning rate only (momentum is not exposed by the current API)."/>
-                                </Grid>
-                            </GroupBox>
-
-                            <GroupBox Header="Early stopping" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <CheckBox x:Name="ChkEarlyStopping" Grid.ColumnSpan="4" Content="Enable early stopping" Margin="0,0,0,8" IsChecked="True" Checked="Config_CheckedChanged" Unchecked="Config_CheckedChanged"/>
-
-                                    <TextBlock Grid.Row="1" Text="Early stop patience" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <ui:NumberBox x:Name="TxtEarlyStopPatience" Grid.Row="1" Grid.Column="1" Margin="0,0,12,0" Value="5" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Early stop min delta" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <ui:NumberBox x:Name="TxtEarlyStopMinDelta" Grid.Row="1" Grid.Column="3" Margin="0,0,0,0" Value="0" SmallChange="0.0001" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-                                </Grid>
-                            </GroupBox>
-
-                            <GroupBox Header="Regularization &amp; scheduler" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Text="Regularization" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ComboBox x:Name="CmbRegularization" Grid.Column="1" Margin="0,0,12,8" SelectionChanged="Regularization_Changed"/>
-
-                                    <TextBlock Grid.Column="2" Text="Lambda" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtRegularizationLambda" Grid.Column="3" Margin="0,0,0,8" Value="0.0001" SmallChange="0.0001" Minimum="0" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="1" Text="LR scheduler" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ComboBox x:Name="CmbScheduler" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" SelectionChanged="Scheduler_Changed"/>
-
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Decay rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <ui:NumberBox x:Name="TxtSchedulerDecayRate" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="0.95" SmallChange="0.01" Minimum="0.000001" Maximum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-
-                                    <TextBlock Grid.Row="2" Text="Decay steps (epochs)" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <ui:NumberBox x:Name="TxtSchedulerDecaySteps" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="10" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center"
-                                               Text="Exponential decay: lr = initial_lr * decay_rate^(epoch/decay_steps)."/>
-                                </Grid>
-                            </GroupBox>
-                        </StackPanel>
-                    </ScrollViewer>
+                    <views:TrainingView x:Name="TrainingView"/>
                 </TabItem>
-
                 <TabItem Header="Advanced">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="10">
-                            <GroupBox Header="Runtime / memory" Padding="10" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <CheckBox x:Name="ChkUseBatchArena" Content="Use batch tensor arena (faster, less GC pressure)" IsChecked="True" Margin="0,0,0,8" Checked="Config_CheckedChanged" Unchecked="Config_CheckedChanged"/>
-                                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Text="Batch arena is safe with the current serial batch execution. Keep enabled unless debugging memory/lifetime issues."/>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <GroupBox Header="Checkpointing" Padding="10" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <CheckBox x:Name="ChkEnableCheckpointing" Grid.ColumnSpan="4" Content="Enable checkpoint saving during training" Margin="0,0,0,8" Checked="Config_CheckedChanged" Unchecked="Config_CheckedChanged"/>
-                                    <TextBlock Grid.Row="1" Text="Checkpoint folder" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                                    <TextBox x:Name="TxtCheckpointDirectory" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" Text="checkpoints" TextChanged="Config_TextChanged"/>
-                                    <TextBlock Grid.Row="2" Text="Save every N epochs" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <ui:NumberBox x:Name="TxtCheckpointInterval" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="10" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="Config_ValueChanged"/>
-                                    <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center" Text="Saves model checkpoints via Trainer/NeuralNetwork checkpoint API."/>
-                                </Grid>
-                            </GroupBox>
-
-                            <GroupBox Header="Notes" Padding="10">
-                                <TextBlock TextWrapping="Wrap" Foreground="Gray"
-                                           Text="Exposed from current API: Adam betas, gradient clipping, L1/L2 regularization, exponential LR decay, batch arena, and checkpointing. Not exposed yet because API support is missing/limited: SGD momentum, Adam epsilon, LR plateau scheduler, per-layer bias/initializer params UI, and parallel batch training (&gt;1)."/>
-                            </GroupBox>
-                        </StackPanel>
-                    </ScrollViewer>
+                    <views:AdvancedView x:Name="AdvancedView"/>
                 </TabItem>
             </TabControl>
         </Grid>
@@ -340,190 +68,18 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <TextBlock Text="Visualize &amp; Details" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
-            <TabControl x:Name="MainTabs" Grid.Row="1" Margin="0,6,0,0" Padding="0">
-                <TabControl.Resources>
-                    <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-                        <Setter Property="Padding" Value="18,9"/>
-                        <Setter Property="FontSize" Value="13"/>
-                        <Setter Property="MinWidth" Value="96"/>
-                        <Setter Property="FontWeight" Value="SemiBold"/>
-                    </Style>
-                </TabControl.Resources>
-                                <TabItem Header="Dashboard">
-                    <Grid Margin="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="1.2*"/>
-                            <RowDefinition Height="2*"/>
-                        </Grid.RowDefinitions>
-
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Epoch progress" Margin="0,0,0,2"/>
-                            <ProgressBar x:Name="PrgEpoch" Grid.Row="1" Height="16"/>
-                            <TextBlock Grid.Column="2" Text="Batch progress" Margin="0,0,0,2"/>
-                            <ProgressBar x:Name="PrgBatch" Grid.Row="1" Grid.Column="2" Height="16"/>
-                        </Grid>
-
-                        <DockPanel Grid.Row="1" Margin="0,0,0,0" Visibility="Collapsed">
-                            <TextBlock x:Name="LblStatus" Text="Ready" FontWeight="SemiBold" Margin="0,0,12,0" DockPanel.Dock="Left"/>
-                            <TextBlock x:Name="TxtDataSummary" Text="Dataset: (not loaded)" Foreground="#666" TextTrimming="CharacterEllipsis"/>
-                            <TextBox x:Name="TxtProgress" Visibility="Collapsed" Width="0" Height="0"/>
-                        </DockPanel>
-
-                        <Grid Grid.Row="2" Margin="0,0,0,8">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <WrapPanel Grid.Column="0" Margin="0,0,5,4" VerticalAlignment="Center">
-                                <CheckBox x:Name="ChkShowCorrectness" Content="Color by correct/wrong" VerticalAlignment="Center" Checked="PredictionView_Checked" Unchecked="PredictionView_Checked"/>
-                            </WrapPanel>
-                            <StackPanel Grid.Column="1" Margin="5,0,0,4" VerticalAlignment="Center" Orientation="Horizontal">
-                                <TextBlock Text="Snapshot:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"/>
-                                <Slider x:Name="SldPredictionSnapshot" Width="150" MinWidth="80" Minimum="0" Maximum="0" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PredictionSnapshot_ValueChanged"/>
-                                <TextBlock x:Name="TxtSnapshotInfo" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="Gray" FontSize="11" Text="0/0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                                <TextBlock x:Name="TxtPreviewInfo" Visibility="Collapsed"/>
-                            </StackPanel>
-
-                            <Border Grid.Row="1" Grid.Column="0" Margin="0,0,5,0" BorderBrush="#D6DADF" BorderThickness="1" Background="White" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Text="Dataset preview" Margin="6,3,0,0" FontSize="11" Foreground="Gray"/>
-                                    <sp:WpfPlot x:Name="PlotDatasetPreview" Grid.Row="1"/>
-                                </Grid>
-                            </Border>
-                            <Border Grid.Row="1" Grid.Column="1" Margin="5,0,0,0" BorderBrush="#D6DADF" BorderThickness="1" Background="White" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Text="Live model predictions" Margin="6,3,0,0" FontSize="11" Foreground="Gray"/>
-                                    <sp:WpfPlot x:Name="PlotPredictions" Grid.Row="1"/>
-                                </Grid>
-                            </Border>
-                        </Grid>
-
-                        <Grid Grid.Row="3">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <Border Grid.Row="0" Grid.Column="0" Margin="0,0,5,5" BorderBrush="#D6DADF" BorderThickness="1" Background="White" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Text="Validation loss" Margin="6,3,0,0" FontSize="11" Foreground="Gray"/>
-                                    <sp:WpfPlot x:Name="PlotValidation" Grid.Row="1"/>
-                                </Grid>
-                            </Border>
-                            <Border Grid.Row="0" Grid.Column="1" Margin="5,0,0,5" BorderBrush="#D6DADF" BorderThickness="1" Background="White" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Text="Batch loss" Margin="6,3,0,0" FontSize="11" Foreground="Gray"/>
-                                    <sp:WpfPlot x:Name="PlotBatch" Grid.Row="1"/>
-                                </Grid>
-                            </Border>
-                            <Border Grid.Row="1" Grid.Column="0" Margin="0,5,5,0" BorderBrush="#D6DADF" BorderThickness="1" Background="White" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Text="Smoothed batch loss" Margin="6,3,0,0" FontSize="11" Foreground="Gray"/>
-                                    <sp:WpfPlot x:Name="PlotSmoothed" Grid.Row="1"/>
-                                </Grid>
-                            </Border>
-                            <Border Grid.Row="1" Grid.Column="1" Margin="5,5,0,0" BorderBrush="#D6DADF" BorderThickness="1" Background="White" CornerRadius="4">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <TextBlock Text="Validation delta" Margin="6,3,0,0" FontSize="11" Foreground="Gray"/>
-                                    <sp:WpfPlot x:Name="PlotDelta" Grid.Row="1"/>
-                                </Grid>
-                            </Border>
-                        </Grid>
-                    </Grid>
+            <TabControl x:Name="MainTabs" Grid.Row="1" Margin="0,6,0,0" Padding="0" ItemContainerStyle="{DynamicResource AppTabItem}">
+                <TabItem Header="Dashboard">
+                    <views:DashboardView x:Name="DashboardView"/>
                 </TabItem>
                 <TabItem x:Name="TabLogs" Header="Logs">
-                    <Grid Margin="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        <StackPanel Margin="0,0,0,6" VerticalAlignment="Center" Orientation="Horizontal">
-                            <TextBlock Text="Level:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
-                            <ComboBox x:Name="CmbLogLevel" Width="100" Margin="0,0,8,0" FontSize="12"/>
-                            <CheckBox x:Name="ChkLogInfo" Content="Info" IsChecked="True" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
-                            <CheckBox x:Name="ChkLogWarn" Content="Warn/Error" IsChecked="True" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
-                            <CheckBox x:Name="ChkLogDebug" Content="Debug" IsChecked="False" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
-                            <CheckBox x:Name="ChkLogTrace" Content="Trace" IsChecked="False" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
-                            <CheckBox x:Name="ChkAutoScrollLogs" Content="Auto-scroll" IsChecked="True" Margin="0,0,0,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center"/>
-                        </StackPanel>
-
-                        <DockPanel Grid.Row="1" Margin="0,0,0,8">
-                            <ui:Button DockPanel.Dock="Right" Content="Columns" Appearance="Secondary" Padding="10,4" Margin="8,0,0,0" Click="LogColumns_Click"/>
-                            <ui:TextBox x:Name="TxtFilterLogs" PlaceholderText="Filter logs..." TextChanged="LogFilterText_TextChanged"/>
-                        </DockPanel>
-
-                        <TextBlock Grid.Row="2" Margin="0,0,0,8" Foreground="Gray" FontSize="12" Text="Tip: keep Info + Warnings for normal use. Enable Debug/Trace only when investigating."/>
-                        <ListView x:Name="GridLogs" Grid.Row="3" BorderThickness="1" BorderBrush="#D9DEE5">
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="Time" DisplayMemberBinding="{Binding Time}" Width="140"/>
-                                    <GridViewColumn Header="Level" DisplayMemberBinding="{Binding Level}" Width="90"/>
-                                    <GridViewColumn Header="Source" DisplayMemberBinding="{Binding Category}" Width="220"/>
-                                    <GridViewColumn Header="Scope" DisplayMemberBinding="{Binding Scopes}" Width="220"/>
-                                    <GridViewColumn Header="Message" DisplayMemberBinding="{Binding Message}" Width="700"/>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-                    </Grid>
+                    <views:LogsView x:Name="LogsView"/>
                 </TabItem>
                 <TabItem Header="Results">
-                    <TextBox x:Name="TxtResult" Margin="10" FontFamily="Consolas" FontSize="13" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" AcceptsReturn="True"/>
+                    <views:ResultsView x:Name="ResultsView"/>
                 </TabItem>
                 <TabItem Header="History">
-                    <Grid Margin="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel Margin="0,0,0,8">
-                            <Button Content="Clear History" Padding="10,4" Click="ClearHistory_Click"/>
-                            <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="Gray" Text="Recent training runs (this session)."/>
-                        </DockPanel>
-                        <ListView x:Name="GridHistory" Grid.Row="1" BorderThickness="1" BorderBrush="#D9DEE5">
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="Time" DisplayMemberBinding="{Binding Time}" Width="140"/>
-                                    <GridViewColumn Header="Dataset" DisplayMemberBinding="{Binding Dataset}" Width="110"/>
-                                    <GridViewColumn Header="Status" DisplayMemberBinding="{Binding Status}" Width="90"/>
-                                    <GridViewColumn Header="Val Loss" DisplayMemberBinding="{Binding ValLoss}" Width="90"/>
-                                    <GridViewColumn Header="Accuracy" DisplayMemberBinding="{Binding Accuracy}" Width="90"/>
-                                    <GridViewColumn Header="Epochs" DisplayMemberBinding="{Binding Epochs}" Width="70"/>
-                                    <GridViewColumn Header="Batch" DisplayMemberBinding="{Binding BatchSize}" Width="70"/>
-                                    <GridViewColumn Header="LR" DisplayMemberBinding="{Binding LearningRate}" Width="80"/>
-                                    <GridViewColumn Header="Note" DisplayMemberBinding="{Binding Note}" Width="260"/>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-                    </Grid>
+                    <views:HistoryView x:Name="HistoryView" DataContext="{Binding History}"/>
                 </TabItem>
             </TabControl>
         </Grid>

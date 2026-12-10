@@ -1,0 +1,45 @@
+<UserControl x:Class="HyperAI_WPF.Views.AdvancedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{DynamicResource FormScrollViewer}">
+        <StackPanel Margin="10">
+            <GroupBox Header="Runtime / memory" Style="{DynamicResource SectionGroupBox}">
+                <StackPanel>
+                    <CheckBox x:Name="ChkUseBatchArena" Content="Use batch tensor arena (faster, less GC pressure)" IsChecked="{Binding UseBatchArena, Mode=TwoWay, FallbackValue=True}" Margin="0,0,0,8"/>
+                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Text="Batch arena is safe with the current serial batch execution. Keep enabled unless debugging memory/lifetime issues."/>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Checkpointing" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <CheckBox x:Name="ChkEnableCheckpointing" Grid.ColumnSpan="4" Content="Enable checkpoint saving during training" Margin="0,0,0,8" IsChecked="{Binding EnableCheckpointing, Mode=TwoWay, FallbackValue=False}"/>
+                    <TextBlock Grid.Row="1" Text="Checkpoint folder" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <TextBox x:Name="TxtCheckpointDirectory" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" Text="{Binding CheckpointDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, FallbackValue=checkpoints}"/>
+                    <TextBlock Grid.Row="2" Text="Save every N epochs" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox x:Name="TxtCheckpointInterval" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="{Binding CheckpointInterval, Mode=TwoWay, FallbackValue=10}" SmallChange="1" Minimum="1" Style="{DynamicResource CompactNumberBox}"/>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center" Text="Saves model checkpoints via Trainer/NeuralNetwork checkpoint API."/>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Header="Notes" Padding="10">
+                <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                           Text="Exposed from current API: Adam betas, gradient clipping, L1/L2 regularization, exponential LR decay, batch arena, and checkpointing. Not exposed yet because API support is missing/limited: SGD momentum, Adam epsilon, LR plateau scheduler, per-layer bias/initializer params UI, and parallel batch training (&gt;1)."/>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,126 @@
+<UserControl x:Class="HyperAI_WPF.Views.TrainingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{DynamicResource FormScrollViewer}">
+        <StackPanel Margin="10">
+            <GroupBox Header="Core training settings" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Loss function" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="CmbLoss" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" SelectedItem="{Binding Loss, Mode=TwoWay}"/>
+
+                    <TextBlock Grid.Row="1" Text="Batch size" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtBatchSize" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" Value="{Binding BatchSize, Mode=TwoWay, FallbackValue=128}" SmallChange="1" Minimum="1" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Epochs" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtEpochs" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="{Binding Epochs, Mode=TwoWay, FallbackValue=100}" SmallChange="1" Minimum="1" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="2" Text="Learning rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtLearningRate" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="{Binding LearningRate, Mode=TwoWay, FallbackValue=0.01}" SmallChange="0.001" Minimum="0.000001" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Gradient clip (0 = off)" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtGradientClip" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="{Binding GradientClip, Mode=TwoWay, FallbackValue=1.0}" SmallChange="0.1" Minimum="0" Style="{DynamicResource CompactNumberBox}"/>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Header="Optimizer" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Optimizer" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ComboBox x:Name="CmbOptimizer" Grid.Column="1" Margin="0,0,0,8" SelectedItem="{Binding Optimizer, Mode=TwoWay}"/>
+
+                    <TextBlock Grid.Row="1" Text="Adam beta1" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtAdamBeta1" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Value="{Binding AdamBeta1, Mode=TwoWay, FallbackValue=0.9}" SmallChange="0.01" Minimum="0" Maximum="0.999999" IsEnabled="{Binding IsAdamSelected}" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="2" Text="Adam beta2" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtAdamBeta2" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Value="{Binding AdamBeta2, Mode=TwoWay, FallbackValue=0.999}" SmallChange="0.001" Minimum="0" Maximum="0.999999" IsEnabled="{Binding IsAdamSelected}" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap"
+                               Text="Adam betas apply only when Optimizer = Adam. SGD uses learning rate only (momentum is not exposed by the current API)."/>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Header="Early stopping" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <CheckBox x:Name="ChkEarlyStopping" Grid.ColumnSpan="4" Content="Enable early stopping" Margin="0,0,0,8" IsChecked="{Binding EarlyStop, Mode=TwoWay, FallbackValue=True}"/>
+
+                    <TextBlock Grid.Row="1" Text="Early stop patience" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox x:Name="TxtEarlyStopPatience" Grid.Row="1" Grid.Column="1" Margin="0,0,12,0" Value="{Binding EarlyStopPatience, Mode=TwoWay, FallbackValue=5}" SmallChange="1" Minimum="1" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Early stop min delta" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox x:Name="TxtEarlyStopMinDelta" Grid.Row="1" Grid.Column="3" Margin="0,0,0,0" Value="{Binding EarlyStopMinDelta, Mode=TwoWay, FallbackValue=0}" SmallChange="0.0001" Minimum="0" Style="{DynamicResource CompactNumberBox}"/>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Header="Regularization &amp; scheduler" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Regularization" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ComboBox x:Name="CmbRegularization" Grid.Column="1" Margin="0,0,12,8" SelectedItem="{Binding Regularization, Mode=TwoWay}"/>
+
+                    <TextBlock Grid.Column="2" Text="Lambda" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtRegularizationLambda" Grid.Column="3" Margin="0,0,0,8" Value="{Binding RegularizationLambda, Mode=TwoWay, FallbackValue=0.0001}" SmallChange="0.0001" Minimum="0" IsEnabled="{Binding IsRegularizationEnabled}" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="1" Text="LR scheduler" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ComboBox x:Name="CmbScheduler" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" SelectedItem="{Binding Scheduler, Mode=TwoWay}"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Decay rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtSchedulerDecayRate" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SchedulerDecayRate, Mode=TwoWay, FallbackValue=0.95}" SmallChange="0.01" Minimum="0.000001" Maximum="1" IsEnabled="{Binding IsSchedulerEnabled}" Style="{DynamicResource CompactNumberBox}"/>
+
+                    <TextBlock Grid.Row="2" Text="Decay steps (epochs)" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:NumberBox x:Name="TxtSchedulerDecaySteps" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="{Binding SchedulerDecaySteps, Mode=TwoWay, FallbackValue=10}" SmallChange="1" Minimum="1" IsEnabled="{Binding IsSchedulerEnabled}" Style="{DynamicResource CompactNumberBox}"/>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="Exponential decay: lr = initial_lr * decay_rate^(epoch/decay_steps)."/>
+                </Grid>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

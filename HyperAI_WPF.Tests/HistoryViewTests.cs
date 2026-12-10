@@ -1,0 +1,145 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using HyperAI_WPF.Models;
+using HyperAI_WPF.Views;
+
+namespace HyperAI_WPF.Tests;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class HistoryViewTests
+{
+    [TestMethod]
+    public void HistoryView_PreservesOriginalHistoryGridAndColumns()
+    {
+        RunOnSta(() =>
+        {
+            var view = new HistoryView();
+            var list = view.GridHistoryView;
+            var gridView = list.View as GridView;
+
+            Assert.IsNotNull(list);
+            Assert.IsNotNull(gridView);
+            Assert.AreEqual(1.0, list.BorderThickness.Left);
+            var borderBrush = list.BorderBrush as System.Windows.Media.SolidColorBrush;
+            Assert.IsNotNull(borderBrush);
+            var expectedBorderColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#D9DEE5")!;
+            Assert.AreEqual(expectedBorderColor, borderBrush.Color);
+
+            var expected = new (string Header, string Binding, double Width)[]
+            {
+                ("Time", "Time", 140),
+                ("Dataset", "Dataset", 110),
+                ("Status", "Status", 90),
+                ("Val Loss", "ValLoss", 90),
+                ("Accuracy", "Accuracy", 90),
+                ("Epochs", "Epochs", 70),
+                ("Batch", "BatchSize", 70),
+                ("LR", "LearningRate", 80),
+                ("Note", "Note", 260)
+            };
+
+            Assert.AreEqual(expected.Length, gridView.Columns.Count);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                var col = gridView.Columns[i];
+                Assert.AreEqual(expected[i].Header, col.Header?.ToString(), $"Column {i} header");
+                Assert.AreEqual(expected[i].Width, col.Width, $"Column {i} width");
+                var binding = col.DisplayMemberBinding as Binding;
+                Assert.IsNotNull(binding, $"Column {i} binding");
+                Assert.AreEqual(expected[i].Binding, binding.Path.Path, $"Column {i} binding path");
+            }
+        });
+    }
+
+    [TestMethod]
+    public void HistoryView_PreservesDockPanelAndClearButtonContent()
+    {
+        RunOnSta(() =>
+        {
+            var view = new HistoryView();
+            var buttons = FindVisualLogicalChildren<Button>(view).ToList();
+            var clear = buttons.SingleOrDefault(b => b.Content?.ToString() == "Clear History");
+            var hint = FindVisualLogicalChildren<TextBlock>(view).SingleOrDefault(t => t.Text == "Recent training runs (this session).");
+
+            Assert.IsNotNull(clear);
+            Assert.AreEqual(10.0, clear.Padding.Left);
+            Assert.AreEqual(4.0, clear.Padding.Top);
+            Assert.AreEqual(10.0, clear.Padding.Right);
+            Assert.AreEqual(4.0, clear.Padding.Bottom);
+            Assert.IsNotNull(hint);
+            Assert.AreEqual(10.0, hint.Margin.Left);
+        });
+    }
+
+    [TestMethod]
+    public void HistoryView_ClearHistoryClick_ForwardsToMainWindow()
+    {
+        RunOnSta(() =>
+        {
+            var temporaryLocalAppData = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
+            var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            System.IO.Directory.CreateDirectory(temporaryLocalAppData);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryLocalAppData);
+            try
+            {
+                var app = Application.Current ?? new Application();
+                _ = app;
+                var window = new HyperAI_WPF.MainWindow();
+                var historyField = typeof(HyperAI_WPF.MainWindow).GetField("_historyViewModel", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?? throw new InvalidOperationException("_historyViewModel not found.");
+                var history = (HyperAI_WPF.ViewModels.HistoryViewModel)(historyField.GetValue(window) ?? throw new InvalidOperationException("HistoryViewModel null."));
+                history.ClearHistory();
+                history.AddHistoryRow(new RunHistoryRow { Dataset = "Spiral" });
+                Assert.AreEqual(1, history.History.Count);
+
+                var view = window.FindName("HistoryView") as HistoryView
+                    ?? throw new InvalidOperationException("HistoryView not found.");
+                view.DataContext = history; // ensure command targets the inspected VM
+                var clear = FindVisualLogicalChildren<Button>(view).Single(b => b.Content?.ToString() == "Clear History");
+                if (clear.Command?.CanExecute(clear.CommandParameter) == true)
+                    clear.Command.Execute(clear.CommandParameter);
+                else
+                    clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, clear));
+
+                Assert.AreEqual(0, history.History.Count);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
+                try { System.IO.Directory.Delete(temporaryLocalAppData, recursive: true); } catch { }
+            }
+        });
+    }
+
+    private static IEnumerable<T> FindVisualLogicalChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root is T match) yield return match;
+
+        foreach (var logical in LogicalTreeHelper.GetChildren(root))
+        {
+            if (logical is DependencyObject dependencyObject && !ReferenceEquals(dependencyObject, root))
+            {
+                foreach (var found in FindVisualLogicalChildren<T>(dependencyObject)) yield return found;
+            }
+        }
+    }
+
+    private static void RunOnSta(Action action)
+    {
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            try { action(); }
+            catch (Exception ex) { error = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+    }
+}

@@ -1,0 +1,67 @@
+<UserControl x:Class="HyperAI_WPF.Views.NetworkView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{DynamicResource FormScrollViewer}">
+        <StackPanel Margin="10">
+            <GroupBox Header="Preset networks" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ComboBox x:Name="CmbNetworkPreset" Margin="0,0,10,6" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" SelectionChanged="NetworkPreset_Changed"/>
+                    <ui:Button Grid.Column="1" Content="Apply Preset" Appearance="Primary" Padding="12,6" Margin="0,0,0,6" Command="{Binding ApplyPresetCommand}" Click="ApplyNetworkPreset_Click"/>
+                    <TextBlock x:Name="TxtPresetHint" Grid.Row="1" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap"
+                               Text="{Binding PresetHint, FallbackValue='Presets auto-adjust to the selected dataset (input/output/classes). Choose one to experiment quickly.', TargetNullValue='Presets auto-adjust to the selected dataset (input/output/classes). Choose one to experiment quickly.'}"/>
+                </Grid>
+            </GroupBox>
+            <GroupBox Header="Network builder" Style="{DynamicResource SectionGroupBox}">
+                <StackPanel>
+                    <TextBlock Text="Build your network by adding or editing layers. Dense layers auto-adjust sizes; BatchNorm features follow the previous output." TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,8"/>
+
+                    <WrapPanel Margin="0,0,0,8">
+                        <ui:Button Content="Add Layer" Appearance="Primary" Margin="0,0,8,8" Command="{Binding AddLayerCommand}" Click="AddLayer_Click">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Add24"/></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Edit Selected" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding EditLayerCommand}" Click="EditLayer_Click">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Edit24"/></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Remove" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding RemoveLayerCommand}" Click="RemoveLayer_Click">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24"/></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Move Up" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Padding="8,4" FontSize="12" Command="{Binding MoveUpCommand}" Click="MoveLayerUp_Click">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUp16" FontSize="12"/></ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="Move Down" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Padding="8,4" FontSize="12" Command="{Binding MoveDownCommand}" Click="MoveLayerDown_Click">
+                            <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDown16" FontSize="12"/></ui:Button.Icon>
+                        </ui:Button>
+                    </WrapPanel>
+
+                    <ListView x:Name="GridLayers" Height="220" Margin="0,0,0,8" SelectionMode="Single" BorderThickness="1" BorderBrush="#D9DEE5" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" MouseDoubleClick="GridLayers_MouseDoubleClick">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Layer" DisplayMemberBinding="{Binding Type}" Width="90"/>
+                                <GridViewColumn Header="In" DisplayMemberBinding="{Binding InputSize}" Width="60"/>
+                                <GridViewColumn Header="Out" DisplayMemberBinding="{Binding OutputSize}" Width="60"/>
+                                <GridViewColumn Header="Activation" DisplayMemberBinding="{Binding Activation}" Width="110"/>
+                                <GridViewColumn Header="Initializer" DisplayMemberBinding="{Binding Initializer}" Width="90"/>
+                                <GridViewColumn Header="Params" DisplayMemberBinding="{Binding ParamSummary}" Width="180"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <TextBlock x:Name="TxtLayerValidation" Foreground="#B26A00" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtNetworkSummary" Text="Network: (not configured)" FontFamily="Consolas" TextWrapping="Wrap" Foreground="#333"/>
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

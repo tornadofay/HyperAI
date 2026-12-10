@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperBench", "HyperBench\Hy
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperAI_WPF", "HyperAI_WPF\HyperAI_WPF.csproj", "{9F4B01D6-F00F-4135-8E67-071AF4F5A64D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperAI_WPF.Tests", "HyperAI_WPF.Tests\HyperAI_WPF.Tests.csproj", "{ADC7913A-C54B-491A-B3A3-F946428DFE08}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{9F4B01D6-F00F-4135-8E67-071AF4F5A64D}.Release|x64.Build.0 = Release|Any CPU
 		{9F4B01D6-F00F-4135-8E67-071AF4F5A64D}.Release|x86.ActiveCfg = Release|Any CPU
 		{9F4B01D6-F00F-4135-8E67-071AF4F5A64D}.Release|x86.Build.0 = Release|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Debug|x64.Build.0 = Debug|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Debug|x86.Build.0 = Debug|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Release|x64.ActiveCfg = Release|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Release|x64.Build.0 = Release|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Release|x86.ActiveCfg = Release|Any CPU
+		{ADC7913A-C54B-491A-B3A3-F946428DFE08}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

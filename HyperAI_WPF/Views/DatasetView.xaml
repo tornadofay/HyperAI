@@ -1,0 +1,61 @@
+<UserControl x:Class="HyperAI_WPF.Views.DatasetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{DynamicResource FormScrollViewer}">
+        <StackPanel Margin="10">
+            <GroupBox Header="Dataset source" Style="{DynamicResource SectionGroupBox}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="170"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Dataset" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="CmbDataset" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,10" MinHeight="30" FontSize="13" ItemsSource="{Binding Datasets}" SelectedItem="{Binding SelectedDataset, Mode=TwoWay}"/>
+
+                    <TextBlock Grid.Row="1" Text="Difficulty (synthetic)" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ComboBox x:Name="CmbDifficulty" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" ItemsSource="{Binding Difficulties}" SelectedItem="{Binding Difficulty, Mode=TwoWay}" IsEnabled="{Binding DifficultyEnabled, FallbackValue=True}"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Classes" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtSpiralClasses" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralClasses, Mode=TwoWay, FallbackValue=3}" SmallChange="1" Minimum="2" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding ClassesEnabled, FallbackValue=True}"/>
+
+                    <TextBlock Grid.Row="2" Text="Samples / class" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtSpiralSamples" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="{Binding SpiralSamples, Mode=TwoWay, FallbackValue=1000}" SmallChange="50" Minimum="10" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding SamplesEnabled, FallbackValue=True}"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Random seed" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralSeed, Mode=TwoWay, FallbackValue=42}" SmallChange="1" Minimum="0" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding SeedEnabled, FallbackValue=True}"/>
+
+                    <TextBlock Grid.Row="3" Text="Custom CSV split (val)" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:NumberBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Value="{Binding ValidationSplit, Mode=TwoWay, FallbackValue=0.2}" SmallChange="0.05" Minimum="0.05" Maximum="0.95" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding ValidationSplitEnabled, FallbackValue=True}"/>
+
+                    <TextBlock Grid.Row="4" Text="Custom CSV path" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
+                        <ui:Button Content="Browse..." Appearance="Secondary" DockPanel.Dock="Right" Padding="10,2" Margin="8,0,0,0" Click="BrowseCsv_Click"/>
+                        <TextBox x:Name="TxtCustomPath" Text="{Binding CustomPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </DockPanel>
+
+                    <TextBlock Grid.Row="5" Grid.ColumnSpan="4" Foreground="Gray" TextWrapping="Wrap"
+                               Text="Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column."/>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Header="Quick tip" Padding="10">
+                <TextBlock TextWrapping="Wrap" Foreground="Gray" Text="Choose a dataset, then go to the Network tab to pick a preset (auto-adjusts to dataset inputs/outputs) and train from the top Run &amp; Manage bar."/>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
