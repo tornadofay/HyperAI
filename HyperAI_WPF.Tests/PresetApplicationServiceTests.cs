@@ -2,33 +2,27 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using HyperAI_WPF.Models;
+using HyperAI_WPF.Services;
 using HyperAI_WPF.ViewModels;
 
 namespace HyperAI_WPF.Tests;
 
 [TestClass]
-public sealed class ResetDefaultsViewModelTests
+public sealed class PresetApplicationServiceTests
 {
     [TestMethod]
-    public void CreatePlan_PreservesOriginalResetDefaults()
+    public void ResetDefaultsPlan_PreservesNonPresetDefaults()
     {
-        var p = ResetDefaultsViewModel.CreatePlan();
+        var p = ResetDefaultsPlan.Create();
 
         Assert.AreEqual("Spiral", p.Dataset);
         Assert.AreEqual("Medium", p.Difficulty);
         Assert.AreEqual(42, p.SpiralSeed);
         Assert.AreEqual(0.2f, p.ValidationSplit);
-        Assert.AreEqual(128, p.BatchSize);
-        Assert.AreEqual(100, p.Epochs);
-        Assert.AreEqual(0.01f, p.LearningRate);
         Assert.AreEqual(1.0f, p.GradientClip);
         Assert.AreEqual(0.9f, p.AdamBeta1);
         Assert.AreEqual(0.999f, p.AdamBeta2);
-        Assert.AreEqual("Adam", p.Optimizer);
-        Assert.AreEqual("CategoricalCrossEntropy", p.Loss);
-        Assert.IsTrue(p.EarlyStop);
-        Assert.AreEqual(5, p.EarlyStopPatience);
-        Assert.AreEqual(0f, p.EarlyStopMinDelta);
         Assert.AreEqual("None", p.Regularization);
         Assert.AreEqual(0.0001f, p.RegularizationLambda);
         Assert.AreEqual("None", p.Scheduler);
@@ -41,68 +35,166 @@ public sealed class ResetDefaultsViewModelTests
     }
 
     [TestMethod]
-    public void Apply_SetsPlanValuesThenRunsOrderedFollowUps()
+    public void ApplyRecommendedPreset_AppliesPresetThenDatasetDefaults()
     {
+        var network = new NetworkViewModel();
         var dataset = new DatasetViewModel();
         var training = new TrainingConfigurationViewModel();
-        var calls = new List<string>();
+        var service = new PresetApplicationService(network, dataset, training);
 
-        ResetDefaultsViewModel.Apply(
-            dataset,
-            training,
-            name => calls.Add($"LoadPreset:{name}"),
-            name => calls.Add($"ApplyDatasetDefaults:{name}"),
-            () => calls.Add("UpdateConfigValidation"));
+        service.ApplyRecommendedPreset("Spiral");
 
-        var plan = ResetDefaultsViewModel.CreatePlan();
-
-        Assert.AreEqual(plan.Dataset, dataset.SelectedDataset);
-        Assert.AreEqual(plan.Difficulty, dataset.Difficulty);
-        Assert.AreEqual(plan.SpiralSeed, dataset.SpiralSeed);
-        Assert.AreEqual(plan.ValidationSplit, dataset.ValidationSplit);
-        Assert.AreEqual(plan.BatchSize, training.BatchSize);
-        Assert.AreEqual(plan.Epochs, training.Epochs);
-        Assert.AreEqual(plan.LearningRate, training.LearningRate);
-        Assert.AreEqual(plan.GradientClip, training.GradientClip);
-        Assert.AreEqual(plan.AdamBeta1, training.AdamBeta1);
-        Assert.AreEqual(plan.AdamBeta2, training.AdamBeta2);
-        Assert.AreEqual(plan.Optimizer, training.Optimizer);
-        Assert.AreEqual(plan.Loss, training.Loss);
-        Assert.AreEqual(plan.EarlyStop, training.EarlyStop);
-        Assert.AreEqual(plan.EarlyStopPatience, training.EarlyStopPatience);
-        Assert.AreEqual(plan.EarlyStopMinDelta, training.EarlyStopMinDelta);
-        Assert.AreEqual(plan.Regularization, training.Regularization);
-        Assert.AreEqual(plan.RegularizationLambda, training.RegularizationLambda);
-        Assert.AreEqual(plan.Scheduler, training.Scheduler);
-        Assert.AreEqual(plan.SchedulerDecayRate, training.SchedulerDecayRate);
-        Assert.AreEqual(plan.SchedulerDecaySteps, training.SchedulerDecaySteps);
-        Assert.AreEqual(plan.UseBatchArena, training.UseBatchArena);
-        Assert.AreEqual(plan.EnableCheckpointing, training.EnableCheckpointing);
-        Assert.AreEqual(plan.CheckpointDirectory, training.CheckpointDirectory);
-        Assert.AreEqual(plan.CheckpointInterval, training.CheckpointInterval);
-
-        CollectionAssert.AreEqual(
-            new[] { "LoadPreset:Spiral", "ApplyDatasetDefaults:Spiral", "UpdateConfigValidation" },
-            calls);
+        Assert.AreEqual(4, network.Layers.Count);
+        Assert.AreEqual(3000, training.BatchSize); // Dataset defaults win over the network preset.
+        Assert.AreEqual(200, training.Epochs);
+        Assert.AreEqual(0.01f, training.LearningRate);
+        Assert.AreEqual("CategoricalCrossEntropy", training.Loss);
+        Assert.AreEqual("Adam", training.Optimizer);
+        Assert.IsTrue(training.EarlyStop);
+        Assert.AreEqual(20, training.EarlyStopPatience);
+        Assert.AreEqual(0.0001f, training.EarlyStopMinDelta, 1e-9f);
     }
 
     [TestMethod]
-    public void Apply_DoesNotDirectlyResetSamplesOrClassesBeyondDatasetDefaultsFollowUp()
+    public void ApplyDatasetPreset_AppliesNetworkAndTrainingPresetOnly()
     {
-        var dataset = new DatasetViewModel { SpiralSamples = 777, SpiralClasses = 4 };
+        var network = new NetworkViewModel();
+        var dataset = new DatasetViewModel();
         var training = new TrainingConfigurationViewModel();
-        var followUps = new List<string>();
+        var service = new PresetApplicationService(network, dataset, training);
 
-        ResetDefaultsViewModel.Apply(
-            dataset,
-            training,
-            name => followUps.Add($"LoadPreset:{name}"),
-            name => followUps.Add($"ApplyDatasetDefaults:{name}"),
-            () => { });
+        service.ApplyDatasetPreset("Spiral");
 
+        Assert.AreEqual(4, network.Layers.Count);
+        Assert.AreEqual(256, training.BatchSize);
+        Assert.AreEqual(300, training.Epochs);
+        Assert.AreEqual(20, training.EarlyStopPatience);
+    }
+
+    [TestMethod]
+    public void ApplyDatasetDefaults_UpdatesDefaultsWithoutReplacingLayers()
+    {
+        var network = new NetworkViewModel();
+        network.Layers.Add(new LayerRow("Dense", 2, 7, "Relu", "He"));
+        var dataset = new DatasetViewModel();
+        var training = new TrainingConfigurationViewModel();
+        var service = new PresetApplicationService(network, dataset, training);
+
+        service.ApplyDatasetDefaults("XOR");
+
+        Assert.AreEqual(1, network.Layers.Count);
+        Assert.AreEqual(7, network.Layers[0].OutputSize);
+        Assert.AreEqual("BinaryCrossEntropy", training.Loss);
+        Assert.AreEqual(4, training.BatchSize);
+        Assert.AreEqual(150, training.Epochs);
+        Assert.AreEqual(2, dataset.SpiralClasses);
+        Assert.IsFalse(dataset.DifficultyEnabled);
+        Assert.IsFalse(dataset.SamplesEnabled);
+    }
+
+    [TestMethod]
+    public void ApplyPresetFollowUp_NamedPresetUpdatesTrainingWithoutReplacingLayers()
+    {
+        var network = new NetworkViewModel();
+        network.Layers.Add(new LayerRow("Dense", 2, 7, "Relu", "He"));
+        var dataset = new DatasetViewModel();
+        var training = new TrainingConfigurationViewModel();
+        var service = new PresetApplicationService(network, dataset, training);
+        var named = PresetFactory.CreateNamedNetworkPreset("Spiral", "MLP Small (fast)", classCount: 3);
+
+        service.ApplyPresetFollowUp(new NetworkPresetApplication(
+            "Named preset applied.",
+            NetworkPresetFollowUp.NamedNetworkPreset,
+            named));
+
+        Assert.AreEqual(1, network.Layers.Count);
+        Assert.AreEqual(120, training.Epochs);
+        Assert.AreEqual(64, training.BatchSize);
+        Assert.AreEqual(20, training.EarlyStopPatience);
+    }
+
+    [TestMethod]
+    public void AttachNetworkPresetWorkflow_AppliesRecommendedFollowUpAndStatus()
+    {
+        var network = new NetworkViewModel
+        {
+            GetDataset = () => "Spiral",
+            GetClassCount = () => 3
+        };
+        var dataset = new DatasetViewModel();
+        var training = new TrainingConfigurationViewModel();
+        var service = new PresetApplicationService(network, dataset, training);
+        string? status = null;
+        service.AttachNetworkPresetWorkflow(text => status = text);
+
+        network.SelectedPreset = PresetFactory.RecommendedPreset;
+        network.ApplySelectedPreset();
+
+        Assert.AreEqual(4, network.Layers.Count);
+        Assert.AreEqual(3000, training.BatchSize);
+        Assert.AreEqual(200, training.Epochs);
+        StringAssert.Contains(status, "Recommended preset applied for Spiral.");
+    }
+
+    [TestMethod]
+    public void ResetToDefaults_RestoresPlanAndPresetValues()
+    {
+        var network = new NetworkViewModel();
+        var dataset = new DatasetViewModel { SpiralSamples = 777, SpiralClasses = 4, SpiralSeed = 999, ValidationSplit = 0.75f, Difficulty = "Hard" };
+        var training = new TrainingConfigurationViewModel
+        {
+            BatchSize = 999,
+            Epochs = 999,
+            LearningRate = 0.5f,
+            GradientClip = 0.1f,
+            AdamBeta1 = 0.1f,
+            AdamBeta2 = 0.1f,
+            Optimizer = "SGD",
+            Loss = "MeanSquaredError",
+            EarlyStop = false,
+            EarlyStopPatience = 99,
+            EarlyStopMinDelta = 1f,
+            Regularization = "L2",
+            RegularizationLambda = 1f,
+            Scheduler = "ExponentialDecay",
+            SchedulerDecayRate = 0.1f,
+            SchedulerDecaySteps = 99,
+            UseBatchArena = false,
+            EnableCheckpointing = true,
+            CheckpointDirectory = "custom-checkpoints",
+            CheckpointInterval = 99
+        };
+        var service = new PresetApplicationService(network, dataset, training);
+
+        service.ResetToDefaults();
+
+        Assert.AreEqual("Spiral", dataset.SelectedDataset);
+        Assert.AreEqual("Medium", dataset.Difficulty);
+        Assert.AreEqual(42, dataset.SpiralSeed);
+        Assert.AreEqual(0.2f, dataset.ValidationSplit, 1e-6f);
         Assert.AreEqual(777, dataset.SpiralSamples);
         Assert.AreEqual(4, dataset.SpiralClasses);
-        Assert.IsTrue(followUps.Contains("ApplyDatasetDefaults:Spiral"));
+
+        Assert.AreEqual("Adam", training.Optimizer);
+        Assert.AreEqual("CategoricalCrossEntropy", training.Loss);
+        Assert.AreEqual("None", training.Regularization);
+        Assert.AreEqual("None", training.Scheduler);
+        Assert.AreEqual(3000, training.BatchSize);
+        Assert.AreEqual(200, training.Epochs);
+        Assert.AreEqual(0.01f, training.LearningRate, 1e-6f);
+        Assert.AreEqual(0.9f, training.AdamBeta1, 1e-6f);
+        Assert.AreEqual(0.999f, training.AdamBeta2, 1e-6f);
+        Assert.AreEqual(1.0f, training.GradientClip, 1e-6f);
+        Assert.AreEqual(20, training.EarlyStopPatience);
+        Assert.AreEqual(0.0001f, training.EarlyStopMinDelta, 1e-9f);
+        Assert.AreEqual(0.0001f, training.RegularizationLambda, 1e-9f);
+        Assert.AreEqual(0.95f, training.SchedulerDecayRate, 1e-6f);
+        Assert.AreEqual(10, training.SchedulerDecaySteps);
+        Assert.AreEqual(10, training.CheckpointInterval);
+        Assert.IsTrue(training.EarlyStop);
+        Assert.IsTrue(training.UseBatchArena);
+        Assert.IsFalse(training.EnableCheckpointing);
+        Assert.AreEqual("checkpoints", training.CheckpointDirectory);
     }
 
     [TestMethod]
@@ -168,14 +260,14 @@ public sealed class ResetDefaultsViewModelTests
 
                 Assert.AreEqual(42, dataset.SpiralSeed);
                 Assert.AreEqual(0.2f, dataset.ValidationSplit, 1e-6f);
-                Assert.AreEqual(3000, training.BatchSize); // Reset 128 is overwritten by LoadPreset then ApplyDatasetDefaults("Spiral").
-                Assert.AreEqual(200, training.Epochs); // Reset 100 is overwritten by LoadPreset then ApplyDatasetDefaults("Spiral").
+                Assert.AreEqual(3000, training.BatchSize);
+                Assert.AreEqual(200, training.Epochs);
                 Assert.AreEqual(0.01f, training.LearningRate, 1e-6f);
                 Assert.AreEqual(0.9f, training.AdamBeta1, 1e-6f);
                 Assert.AreEqual(0.999f, training.AdamBeta2, 1e-6f);
                 Assert.AreEqual(1.0f, training.GradientClip, 1e-6f);
-                Assert.AreEqual(20, training.EarlyStopPatience); // LoadPreset("Spiral") overwrites reset patience.
-                Assert.AreEqual(0.0001f, training.EarlyStopMinDelta, 1e-9f); // LoadPreset("Spiral") overwrites reset min-delta.
+                Assert.AreEqual(20, training.EarlyStopPatience);
+                Assert.AreEqual(0.0001f, training.EarlyStopMinDelta, 1e-9f);
                 Assert.AreEqual(0.0001f, training.RegularizationLambda, 1e-9f);
                 Assert.AreEqual(0.95f, training.SchedulerDecayRate, 1e-6f);
                 Assert.AreEqual(10, training.SchedulerDecaySteps);
@@ -185,7 +277,7 @@ public sealed class ResetDefaultsViewModelTests
                 Assert.IsFalse(training.EnableCheckpointing);
                 Assert.AreEqual("checkpoints", training.CheckpointDirectory);
 
-                // Original reset does not clear these; ApplyDatasetDefaults("Spiral") leaves samples intact and only adjusts classes from 2 to 3.
+                // Reset does not clear these; dataset defaults leave samples intact and do not shrink classes.
                 Assert.AreEqual(777, dataset.SpiralSamples);
                 Assert.AreEqual(4, dataset.SpiralClasses);
 
@@ -254,4 +346,3 @@ public sealed class ResetDefaultsViewModelTests
         if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
     }
 }
-

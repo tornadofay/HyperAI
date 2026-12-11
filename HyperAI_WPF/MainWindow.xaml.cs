@@ -37,6 +37,7 @@ public partial class MainWindow : Window, ITrainingRunUi
     private readonly ResultsViewModel _resultsViewModel;
     private readonly TrainingConfigurationViewModel _trainingConfigurationViewModel;
     private readonly TrainingRunCoordinator _runCoordinator;
+    private readonly PresetApplicationService _presets;
 
     public ObservableCollection<LayerRow> Layers => _networkViewModel.Layers;
     public ObservableCollection<LogRow> InfoLogs => _logsViewModel.InfoLogs;
@@ -68,6 +69,10 @@ public partial class MainWindow : Window, ITrainingRunUi
         _progressViewModel = _viewModel.Progress;
         _resultsViewModel = _viewModel.Results;
         _trainingConfigurationViewModel = _viewModel.TrainingConfiguration;
+        _presets = new PresetApplicationService(
+            _networkViewModel,
+            _datasetViewModel,
+            _trainingConfigurationViewModel);
         _runCoordinator = new TrainingRunCoordinator(
             _viewModel,
             _trainingViewModel,
@@ -87,18 +92,14 @@ public partial class MainWindow : Window, ITrainingRunUi
         _networkViewModel.GetDataset = () => _datasetViewModel.SelectedDataset;
         _networkViewModel.GetClassCount = () => _datasetViewModel.SpiralClasses;
         _networkViewModel.ConfigValidationRequested = UpdateConfigValidation;
-        _ = new NetworkPresetWorkflow(
-            _networkViewModel,
-            _datasetViewModel,
-            _trainingConfigurationViewModel,
-            SetStatus);
+        _presets.AttachNetworkPresetWorkflow(SetStatus);
         _trainingViewModel.StateChanged += OnRunStateChanged;
         _historyViewModel.LoadFromDisk();
         _gridColumnsEditor.Load(LogsView.GridLogsView, HistoryView.GridHistoryView);
 
         WireConfigViewModelEvents();
 
-        LoadPreset("Spiral");
+        _presets.ApplyDatasetPreset("Spiral");
 
         _logTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _logTimer.Tick += (_, _) => FlushLogs();
@@ -116,7 +117,7 @@ public partial class MainWindow : Window, ITrainingRunUi
             {
                 var dataset = _datasetViewModel.SelectedDataset ?? "Spiral";
                 _datasetViewModel.SuppressPreview = true;
-                try { ApplyDatasetDefaults(dataset); }
+                try { _presets.ApplyDatasetDefaults(dataset); }
                 finally { _datasetViewModel.SuppressPreview = false; }
                 UpdateConfigValidation();
                 TryAutoPreview();
@@ -148,26 +149,6 @@ public partial class MainWindow : Window, ITrainingRunUi
     {
         try { PreviewDataset_Click(this, new RoutedEventArgs()); }
         catch { /* best-effort preview */ }
-    }
-
-    private void ApplyDatasetDefaults(string dataset)
-        => DatasetDefaultsApplier.Apply(_datasetViewModel, _trainingConfigurationViewModel, dataset);
-
-    private void LoadPreset(string dataset)
-    {
-        int fallbackClasses = dataset == "Pinwheel" ? 5 : 3;
-        var preset = _networkViewModel.ApplyDatasetPreset(dataset, _datasetViewModel.SpiralClasses <= 0 ? fallbackClasses : _datasetViewModel.SpiralClasses);
-
-        if (preset.DatasetSelection != null) _datasetViewModel.SelectedDataset = preset.DatasetSelection;
-
-        _trainingConfigurationViewModel.BatchSize = preset.BatchSize;
-        _trainingConfigurationViewModel.Epochs = preset.Epochs;
-        _trainingConfigurationViewModel.LearningRate = preset.LearningRate;
-        _trainingConfigurationViewModel.Loss = preset.Loss;
-        _trainingConfigurationViewModel.Optimizer = preset.Optimizer;
-        _trainingConfigurationViewModel.EarlyStop = preset.EarlyStop;
-        if (preset.EarlyStopPatience is int patience) _trainingConfigurationViewModel.EarlyStopPatience = patience;
-        if (preset.EarlyStopMinDelta is float minDelta) _trainingConfigurationViewModel.EarlyStopMinDelta = minDelta;
     }
 
     private void ClearLogs()
@@ -223,12 +204,8 @@ public partial class MainWindow : Window, ITrainingRunUi
 
     private void ResetDefaults()
     {
-        ResetDefaultsViewModel.Apply(
-            _datasetViewModel,
-            _trainingConfigurationViewModel,
-            LoadPreset,
-            ApplyDatasetDefaults,
-            UpdateConfigValidation);
+        _presets.ResetToDefaults();
+        UpdateConfigValidation();
         SetStatus("Defaults restored.");
     }
 
@@ -378,7 +355,7 @@ public partial class MainWindow : Window, ITrainingRunUi
             cfg,
             _datasetViewModel,
             layers => _networkViewModel.ReplaceAll(layers),
-            ApplyDatasetDefaults);
+            _presets.ApplyDatasetDefaults);
         UpdateConfigValidation();
     }
 }

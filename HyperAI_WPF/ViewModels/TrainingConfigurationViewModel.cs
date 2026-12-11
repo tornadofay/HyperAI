@@ -60,6 +60,18 @@ public sealed class TrainingConfigurationViewModel : INotifyPropertyChanged
         EarlyStopMinDelta = preset.EarlyStopMinDelta;
     }
 
+    public void ApplyDatasetPreset(DatasetPreset preset)
+    {
+        BatchSize = preset.BatchSize;
+        Epochs = preset.Epochs;
+        LearningRate = preset.LearningRate;
+        Loss = preset.Loss;
+        Optimizer = preset.Optimizer;
+        EarlyStop = preset.EarlyStop;
+        if (preset.EarlyStopPatience is int patience) EarlyStopPatience = patience;
+        if (preset.EarlyStopMinDelta is float minDelta) EarlyStopMinDelta = minDelta;
+    }
+
     public UiRunConfig LoadConfig(string path)
         => RunConfigStore.Load(path);
 
