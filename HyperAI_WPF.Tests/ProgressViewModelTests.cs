@@ -209,6 +209,19 @@ public sealed class ProgressViewModelTests
     }
 
     [TestMethod]
+    public void ShowCorrectness_RaisesPropertyChanged()
+    {
+        var vm = new ProgressViewModel();
+        string? changed = null;
+        vm.PropertyChanged += (_, e) => changed = e.PropertyName;
+
+        vm.ShowCorrectness = true;
+
+        Assert.IsTrue(vm.ShowCorrectness);
+        Assert.AreEqual(nameof(ProgressViewModel.ShowCorrectness), changed);
+    }
+
+    [TestMethod]
     public void RenderPredictionPoints_FillsRenderedPointsFromLastDetails()
     {
         var vm = new ProgressViewModel();
@@ -240,6 +253,21 @@ public sealed class ProgressViewModelTests
         Assert.AreEqual(1, lastIndex);
         Assert.AreEqual(2, vm.LastPredictionDetails.Count);
         Assert.AreEqual(second.Points[1], vm.LastPredictionDetails[1]);
+    }
+
+    [TestMethod]
+    public void SnapshotIndex_ChangeSelectsSnapshotAndUpdatesInfo()
+    {
+        var vm = new ProgressViewModel();
+        vm.PredictionSnapshots.Add(new PredictionSnapshot(1, [new ScatterPoint(0, 0, 0, 0)]));
+        vm.PredictionSnapshots.Add(new PredictionSnapshot(2, [new ScatterPoint(1, 1, 1, 1), new ScatterPoint(2, 2, 1, 0)]));
+        vm.SetSnapshotState(max: 1, index: 0, info: "1/2");
+
+        vm.SnapshotIndex = 1;
+
+        Assert.AreEqual(2, vm.LastPredictionDetails.Count);
+        Assert.AreEqual("2/2", vm.SnapshotInfo);
+        Assert.AreEqual(1, vm.SnapshotIndex);
     }
 
     [TestMethod]

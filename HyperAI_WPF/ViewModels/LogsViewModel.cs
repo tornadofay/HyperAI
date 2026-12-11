@@ -18,25 +18,28 @@ public sealed class LogsViewModel : INotifyPropertyChanged
 
     public UiLogSink Sink { get; } = new();
 
+    /// <summary>Raised after the visible log list is rebuilt; the argument requests scrolling to the newest row.</summary>
+    public event Action<bool>? VisibleLogsChanged;
+
     public IReadOnlyList<string> LogLevelOptions { get; } = ["Information", "Warning", "Error", "Debug", "Trace"];
 
     private string _minLogLevel = "Information";
     public string MinLogLevel { get => _minLogLevel; set { if (_minLogLevel == value) return; _minLogLevel = value; Raise(nameof(MinLogLevel)); } }
 
     private bool _showInfo = true;
-    public bool ShowInfo { get => _showInfo; set { if (_showInfo == value) return; _showInfo = value; Raise(nameof(ShowInfo)); } }
+    public bool ShowInfo { get => _showInfo; set { if (_showInfo == value) return; _showInfo = value; Raise(nameof(ShowInfo)); RebuildVisibleLogs(); } }
 
     private bool _showDebug;
-    public bool ShowDebug { get => _showDebug; set { if (_showDebug == value) return; _showDebug = value; Raise(nameof(ShowDebug)); } }
+    public bool ShowDebug { get => _showDebug; set { if (_showDebug == value) return; _showDebug = value; Raise(nameof(ShowDebug)); RebuildVisibleLogs(); } }
 
     private bool _showTrace;
-    public bool ShowTrace { get => _showTrace; set { if (_showTrace == value) return; _showTrace = value; Raise(nameof(ShowTrace)); } }
+    public bool ShowTrace { get => _showTrace; set { if (_showTrace == value) return; _showTrace = value; Raise(nameof(ShowTrace)); RebuildVisibleLogs(); } }
 
     private bool _showWarnErr = true;
-    public bool ShowWarnErr { get => _showWarnErr; set { if (_showWarnErr == value) return; _showWarnErr = value; Raise(nameof(ShowWarnErr)); } }
+    public bool ShowWarnErr { get => _showWarnErr; set { if (_showWarnErr == value) return; _showWarnErr = value; Raise(nameof(ShowWarnErr)); RebuildVisibleLogs(); } }
 
     private string _filter = string.Empty;
-    public string Filter { get => _filter; set { if (_filter == value) return; _filter = value; Raise(nameof(Filter)); } }
+    public string Filter { get => _filter; set { if (_filter == value) return; _filter = value; Raise(nameof(Filter)); RebuildVisibleLogs(); } }
 
     private bool _autoScroll = true;
     public bool AutoScroll { get => _autoScroll; set { if (_autoScroll == value) return; _autoScroll = value; Raise(nameof(AutoScroll)); } }
@@ -83,8 +86,16 @@ public sealed class LogsViewModel : INotifyPropertyChanged
 
         if (processed == 0) return false;
 
-        scrollToBottom = RefreshVisibleLogs(options);
+        scrollToBottom = RebuildVisibleLogs();
         return true;
+    }
+
+    /// <summary>Rebuilds the visible list from the current filter properties and notifies the view.</summary>
+    public bool RebuildVisibleLogs()
+    {
+        var scrollToBottom = RefreshVisibleLogs(CaptureFilterOptions());
+        VisibleLogsChanged?.Invoke(scrollToBottom);
+        return scrollToBottom;
     }
 
     public bool RefreshVisibleLogs(LogFilterOptions options)

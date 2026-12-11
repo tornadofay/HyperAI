@@ -68,7 +68,7 @@ public sealed class DashboardViewTests
     }
 
     [TestMethod]
-    public void PredictionView_Checked_ForwardsAndRendersWithCorrectnessColoring()
+    public void ShowCorrectness_BindingRendersCorrectnessColoring()
     {
         RunOnSta(() =>
         {
@@ -85,8 +85,11 @@ public sealed class DashboardViewTests
                     new ScatterPoint(1, 1, Label: 0, Predicted: 1)
                 ]);
 
-                view.ChkShowCorrectnessView.IsChecked = true;
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.ChkShowCorrectnessView, ToggleButton.IsCheckedProperty));
 
+                progress.ShowCorrectness = true;
+
+                Assert.IsTrue(view.ChkShowCorrectnessView.IsChecked);
                 CollectionAssert.AreEqual(new[] { 2, 1 }, progress.PredictionPoints.Select(p => p.label).ToList());
             }
             finally { window.Close(); }
@@ -94,7 +97,7 @@ public sealed class DashboardViewTests
     }
 
     [TestMethod]
-    public void PredictionSnapshot_ValueChanged_ForwardsToMainWindow()
+    public void SnapshotIndex_BindingSelectsSnapshotAndRenders()
     {
         RunOnSta(() =>
         {
@@ -106,12 +109,17 @@ public sealed class DashboardViewTests
                 var view = (DashboardView)(window.FindName("DashboardView") ?? throw new InvalidOperationException("DashboardView not found."));
                 var progress = GetProgress(window);
                 progress.PredictionSnapshots.Add(new PredictionSnapshot(1, [new ScatterPoint(0, 0, 0, 0)]));
-                view.SldPredictionSnapshotView.Minimum = 0;
-                view.SldPredictionSnapshotView.Maximum = 1;
-                view.SldPredictionSnapshotView.Value = 0;
+                progress.PredictionSnapshots.Add(new PredictionSnapshot(2, [new ScatterPoint(1, 1, 1, 1), new ScatterPoint(2, 2, 1, 0)]));
+                progress.SetSnapshotState(max: 1, index: 0, info: "1/2");
+                view.UpdateLayout();
+
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.SldPredictionSnapshotView, RangeBase.ValueProperty));
+
                 view.SldPredictionSnapshotView.Value = 1;
 
-                Assert.AreEqual(1, progress.LastPredictionDetails.Count);
+                Assert.AreEqual(1, progress.SnapshotIndex);
+                Assert.AreEqual(2, progress.LastPredictionDetails.Count);
+                Assert.AreEqual("2/2", progress.SnapshotInfo);
             }
             finally { window.Close(); }
         });

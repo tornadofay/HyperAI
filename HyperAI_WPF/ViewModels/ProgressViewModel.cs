@@ -27,7 +27,29 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
     public int SnapshotMaximum { get => _snapshotMaximum; private set { if (_snapshotMaximum == value) return; _snapshotMaximum = value; Raise(nameof(SnapshotMaximum)); } }
 
     private int _snapshotIndex;
-    public int SnapshotIndex { get => _snapshotIndex; set { if (_snapshotIndex == value) return; _snapshotIndex = value; Raise(nameof(SnapshotIndex)); } }
+    public int SnapshotIndex
+    {
+        get => _snapshotIndex;
+        set
+        {
+            if (_snapshotIndex == value) return;
+            _snapshotIndex = value;
+            Raise(nameof(SnapshotIndex));
+            ApplySnapshotSelection(value);
+        }
+    }
+
+    private bool _showCorrectness;
+    public bool ShowCorrectness
+    {
+        get => _showCorrectness;
+        set
+        {
+            if (_showCorrectness == value) return;
+            _showCorrectness = value;
+            Raise(nameof(ShowCorrectness));
+        }
+    }
 
     private int _epochMaximum = 1;
     public int EpochMaximum { get => _epochMaximum; private set { if (_epochMaximum == value) return; _epochMaximum = value; Raise(nameof(EpochMaximum)); } }
@@ -185,6 +207,19 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
         return true;
     }
 
+    private void ApplySnapshotSelection(int requestedIndex)
+    {
+        if (!SelectPredictionSnapshot(requestedIndex, out int selectedIndex)) return;
+
+        if (selectedIndex != _snapshotIndex)
+        {
+            _snapshotIndex = selectedIndex;
+            Raise(nameof(SnapshotIndex));
+        }
+
+        SnapshotInfo = $"{selectedIndex + 1}/{PredictionSnapshots.Count}";
+    }
+
     public void SetLastPredictionDetails(IEnumerable<ScatterPoint> points)
     {
         LastPredictionDetails.Clear();
@@ -219,8 +254,19 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
     public void SetSnapshotState(int max, int index, string info)
     {
         SnapshotMaximum = Math.Max(0, max);
-        SnapshotIndex = Math.Clamp(index, 0, Math.Max(0, max));
-        SnapshotInfo = info;
+        int clamped = Math.Clamp(index, 0, Math.Max(0, max));
+
+        if (PredictionSnapshots.Count > 0)
+        {
+            int selected = Math.Clamp(clamped, 0, PredictionSnapshots.Count - 1);
+            if (SnapshotIndex != selected) SnapshotIndex = selected;
+            else ApplySnapshotSelection(selected);
+        }
+        else
+        {
+            SnapshotIndex = clamped;
+            SnapshotInfo = info;
+        }
     }
 
     public void ResetRunMetrics()

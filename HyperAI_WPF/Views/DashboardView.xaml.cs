@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using HyperAI_WPF.Charts;
+using HyperAI_WPF.Services;
 using HyperAI_WPF.ViewModels;
 using ScottPlot.WPF;
 
@@ -8,9 +10,14 @@ namespace HyperAI_WPF.Views;
 
 public partial class DashboardView : UserControl
 {
+    private ProgressViewModel? _observedViewModel;
+
     public DashboardView()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => AttachViewModel();
+        Loaded += (_, _) => AttachViewModel();
+        Unloaded += (_, _) => DetachViewModel();
     }
 
     public ProgressBar PrgEpochView => (ProgressBar)FindName("PrgEpoch");
@@ -31,7 +38,46 @@ public partial class DashboardView : UserControl
 
     private ProgressViewModel? Vm => DataContext as ProgressViewModel;
 
-    public void RenderPredictionPoints() => DashboardChartRenderer.RenderPredictionPoints(PlotPredictionsView, Vm ?? new ProgressViewModel(), ChkShowCorrectnessView?.IsChecked == true);
+    private void AttachViewModel()
+    {
+        var vm = Vm;
+        if (ReferenceEquals(_observedViewModel, vm)) return;
+
+        DetachViewModel();
+        _observedViewModel = vm;
+        if (_observedViewModel != null)
+            _observedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    private void DetachViewModel()
+    {
+        if (_observedViewModel == null) return;
+        _observedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _observedViewModel = null;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ProgressViewModel.ShowCorrectness) or nameof(ProgressViewModel.SnapshotIndex))
+            RenderPredictionPoints();
+    }
+
+    public void RenderDatasetPreview(DatasetPreviewResult preview)
+    {
+        if (Vm != null) Vm.PreviewInfo = preview.Info;
+        ChartRenderer.DrawScatter(PlotDatasetPreviewView, "", preview.Points, showLegend: false);
+    }
+
+    public void RenderPredictionPoints()
+    {
+        if (Vm == null)
+        {
+            DashboardChartRenderer.DrawPredictionChart(PlotPredictionsView, new ProgressViewModel());
+            return;
+        }
+
+        DashboardChartRenderer.RenderPredictionPoints(PlotPredictionsView, Vm, Vm.ShowCorrectness);
+    }
 
     public void DrawChart()
     {
@@ -43,20 +89,5 @@ public partial class DashboardView : UserControl
     {
         if (Vm == null) { DashboardChartRenderer.DrawPredictionChart(PlotPredictionsView, new ProgressViewModel()); return; }
         DashboardChartRenderer.DrawPredictionChart(PlotPredictionsView, Vm);
-    }
-
-    private void PredictionView_Checked(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        RenderPredictionPoints();
-    }
-
-    private void PredictionSnapshot_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!IsLoaded || Vm == null) return;
-        int requestedIndex = (int)Math.Round(SldPredictionSnapshotView.Value);
-        if (!Vm.SelectPredictionSnapshot(requestedIndex, out int idx)) return;
-        RenderPredictionPoints();
-        Vm.SetSnapshotInfo($"{idx + 1}/{Vm.PredictionSnapshots.Count}");
     }
 }

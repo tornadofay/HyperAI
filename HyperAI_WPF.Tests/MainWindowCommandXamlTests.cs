@@ -59,6 +59,32 @@ public sealed class MainWindowCommandXamlTests
     }
 
     [TestMethod]
+    public void DashboardAndLogFilters_BindToViewModelsWithoutCodeBehindHandlers()
+    {
+        var logs = XDocument.Parse(ReadRepoFile("HyperAI_WPF", "Views", "LogsView.xaml"));
+        foreach (var element in logs.Descendants().Where(e => e.Name.LocalName is "CheckBox" or "TextBox"))
+        {
+            Assert.IsNull(element.Attribute("Checked"), "Log checkboxes should bind, not wire Checked.");
+            Assert.IsNull(element.Attribute("Unchecked"), "Log checkboxes should bind, not wire Unchecked.");
+            Assert.IsNull(element.Attribute("TextChanged"), "Log filter text should bind, not wire TextChanged.");
+        }
+
+        var dashboard = XDocument.Parse(ReadRepoFile("HyperAI_WPF", "Views", "DashboardView.xaml"));
+        var correctness = dashboard.Descendants().FirstOrDefault(e =>
+            e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == "ChkShowCorrectness"));
+        Assert.IsNotNull(correctness, "ChkShowCorrectness should exist.");
+        Assert.IsNotNull(correctness.Attribute("IsChecked"), "ChkShowCorrectness should bind IsChecked.");
+        Assert.IsNull(correctness.Attribute("Checked"), "ChkShowCorrectness should not wire Checked.");
+        Assert.IsNull(correctness.Attribute("Unchecked"), "ChkShowCorrectness should not wire Unchecked.");
+
+        var snapshot = dashboard.Descendants().FirstOrDefault(e =>
+            e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == "SldPredictionSnapshot"));
+        Assert.IsNotNull(snapshot, "SldPredictionSnapshot should exist.");
+        Assert.IsNotNull(snapshot.Attribute("Value"), "SldPredictionSnapshot should bind Value.");
+        Assert.IsNull(snapshot.Attribute("ValueChanged"), "SldPredictionSnapshot should not wire ValueChanged.");
+    }
+
+    [TestMethod]
     public void ChildViews_InheritMainWindowDataContextAndCommands()
     {
         RunOnSta(() =>

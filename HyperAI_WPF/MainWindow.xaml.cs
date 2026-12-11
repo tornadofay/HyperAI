@@ -3,8 +3,6 @@ using HyperAI.Core.NeuralNetworks;
 using HyperAI.Core.NeuralNetworks.Factory;
 using HyperAI.Core.Trainings.Evaluators;
 using HyperAI.Core.Trainings.Trainers;
-using HyperAI.Visualizations;
-using HyperAI_WPF.Charts;
 using HyperAI_WPF.Models;
 using HyperAI_WPF.Services;
 using HyperAI_WPF.ViewModels;
@@ -38,6 +36,7 @@ public partial class MainWindow : Window, ITrainingRunUi
     private readonly TrainingConfigurationViewModel _trainingConfigurationViewModel;
     private readonly TrainingRunCoordinator _runCoordinator;
     private readonly PresetApplicationService _presets;
+    private readonly DatasetPreviewService _datasetPreview = new();
 
     public ObservableCollection<LayerRow> Layers => _networkViewModel.Layers;
     public ObservableCollection<LogRow> InfoLogs => _logsViewModel.InfoLogs;
@@ -147,7 +146,7 @@ public partial class MainWindow : Window, ITrainingRunUi
 
     private void TryAutoPreview()
     {
-        try { PreviewDataset_Click(this, new RoutedEventArgs()); }
+        try { DashboardView.RenderDatasetPreview(_datasetPreview.Build(CaptureUiConfig())); }
         catch { /* best-effort preview */ }
     }
 
@@ -271,28 +270,6 @@ public partial class MainWindow : Window, ITrainingRunUi
     }
 
     private void FlushLogs() => LogsView.FlushFromSink();
-
-    private void PreviewDataset_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var ui = CaptureUiConfig();
-            var data = HyperAI_WPF.Services.DatasetFactory.Build(ui);
-            if (!DatasetViewModel.CanRenderScatterPreview(data.TrainData))
-            {
-                _progressViewModel.PreviewInfo = $"Dataset: {data.Name}. {data.Details}. Scatter preview is available for 2D feature datasets; image datasets are shown by training metrics/prediction counts.";
-                ChartRenderer.DrawScatter(DashboardView.PlotDatasetPreviewView, "", new List<(double x, double y, int label)>(), showLegend: false);
-                return;
-            }
-            var points = DatasetViewModel.BuildScatterPreview(data.TrainData, data.TrainLabels);
-            ChartRenderer.DrawScatter(DashboardView.PlotDatasetPreviewView, "", points, showLegend: false);
-            _progressViewModel.PreviewInfo = $"Showing {points.Count} points from {data.Name}. {data.Details}";
-        }
-        catch (Exception ex)
-        {
-            _progressViewModel.PreviewInfo = "Preview failed: " + ex.Message;
-        }
-    }
 
     private void ExportResult()
     {

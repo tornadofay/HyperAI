@@ -214,6 +214,26 @@ public sealed class LogsViewModelTests
     }
 
     [TestMethod]
+    public void FilterProperties_RebuildVisibleLogsWithoutViewRefresh()
+    {
+        var vm = new LogsViewModel();
+        int changes = 0;
+        vm.VisibleLogsChanged += _ => changes++;
+        vm.InfoLogs.Add(Row("12:00:00.000", "Information", "Training", "hello"));
+        vm.DebugLogs.Add(Row("12:00:01.000", "Debug", "Dataset", "world"));
+        vm.RebuildVisibleLogs();
+        Assert.AreEqual(1, vm.VisibleLogs.Count);
+
+        vm.ShowDebug = true;
+        Assert.AreEqual(2, vm.VisibleLogs.Count);
+
+        vm.Filter = "world";
+        Assert.AreEqual(1, vm.VisibleLogs.Count);
+        Assert.AreEqual("world", vm.VisibleLogs[0].Message);
+        Assert.AreEqual(3, changes);
+    }
+
+    [TestMethod]
     public void ClearLogs_ClearsSinkAllLogBuffersAndVisibleRows()
     {
         var vm = new LogsViewModel();

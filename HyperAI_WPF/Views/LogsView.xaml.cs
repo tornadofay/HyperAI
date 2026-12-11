@@ -6,9 +6,14 @@ namespace HyperAI_WPF.Views;
 
 public partial class LogsView : UserControl
 {
+    private LogsViewModel? _observedViewModel;
+
     public LogsView()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => AttachViewModel();
+        Loaded += (_, _) => AttachViewModel();
+        Unloaded += (_, _) => DetachViewModel();
     }
 
     public ListView GridLogsView => (ListView)FindName("GridLogs");
@@ -24,41 +29,34 @@ public partial class LogsView : UserControl
 
     private LogsViewModel? Vm => DataContext as LogsViewModel;
 
-    public void Refresh()
+    private void AttachViewModel()
     {
-        if (Vm == null || GridLogsView == null) return;
-        var scrollToBottom = Vm.RefreshVisibleLogs(Vm.CaptureFilterOptions());
-        Render(scrollToBottom);
+        var vm = Vm;
+        if (ReferenceEquals(_observedViewModel, vm)) return;
+
+        DetachViewModel();
+        _observedViewModel = vm;
+        if (_observedViewModel != null)
+            _observedViewModel.VisibleLogsChanged += Render;
     }
 
-    public void FlushFromSink()
+    private void DetachViewModel()
     {
-        if (Vm == null) return;
-        if (!Vm.FlushLogs(Vm.CaptureFilterOptions(), out var scrollToBottom)) return;
-        Render(scrollToBottom);
+        if (_observedViewModel == null) return;
+        _observedViewModel.VisibleLogsChanged -= Render;
+        _observedViewModel = null;
     }
 
-    public void Clear()
-    {
-        Vm?.ClearLogs();
-    }
+    public void Refresh() => Vm?.RebuildVisibleLogs();
+
+    public void FlushFromSink() => Vm?.FlushLogs(Vm.CaptureFilterOptions(), out _);
+
+    public void Clear() => Vm?.ClearLogs();
 
     private void Render(bool scrollToBottom)
     {
         if (Vm == null || GridLogsView == null) return;
         if (scrollToBottom && Vm.VisibleLogs.Count > 0) GridLogsView.ScrollIntoView(Vm.VisibleLogs[^1]);
-    }
-
-    private void LogFilterText_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        Refresh();
-    }
-
-    private void LogFilter_TextChanged(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        Refresh();
     }
 
     private void LogColumns_Click(object sender, RoutedEventArgs e)

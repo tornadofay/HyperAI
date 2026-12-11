@@ -28,6 +28,5 @@ public partial class DatasetView : UserControl
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
 
         if (DataContext is ViewModels.DatasetViewModel vm) vm.CustomPath = dlg.FileName;
-        else TxtCustomPathView.Text = dlg.FileName;
     }
 }

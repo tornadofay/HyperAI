@@ -46,11 +46,11 @@
             </Grid.ColumnDefinitions>
 
             <WrapPanel Grid.Column="0" Margin="0,0,5,4" VerticalAlignment="Center">
-                <CheckBox x:Name="ChkShowCorrectness" Content="Color by correct/wrong" VerticalAlignment="Center" Checked="PredictionView_Checked" Unchecked="PredictionView_Checked"/>
+                <CheckBox x:Name="ChkShowCorrectness" Content="Color by correct/wrong" IsChecked="{Binding ShowCorrectness, Mode=TwoWay, FallbackValue=False}" VerticalAlignment="Center"/>
             </WrapPanel>
             <StackPanel Grid.Column="1" Margin="5,0,0,4" VerticalAlignment="Center" Orientation="Horizontal">
                 <TextBlock Text="Snapshot:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"/>
-                <Slider x:Name="SldPredictionSnapshot" Width="150" MinWidth="80" Minimum="0" Maximum="{Binding SnapshotMaximum, Mode=OneWay, FallbackValue=0}" Value="{Binding SnapshotIndex, Mode=TwoWay, FallbackValue=0}" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PredictionSnapshot_ValueChanged"/>
+                <Slider x:Name="SldPredictionSnapshot" Width="150" MinWidth="80" Minimum="0" Maximum="{Binding SnapshotMaximum, Mode=OneWay, FallbackValue=0}" Value="{Binding SnapshotIndex, Mode=TwoWay, FallbackValue=0}" IsSnapToTickEnabled="True" TickFrequency="1"/>
                 <TextBlock x:Name="TxtSnapshotInfo" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="Gray" FontSize="11" Text="{Binding SnapshotInfo, Mode=OneWay, FallbackValue=0/0, TargetNullValue=0/0}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                 <TextBlock x:Name="TxtPreviewInfo" Visibility="Collapsed" Text="{Binding PreviewInfo, FallbackValue=''}"/>
             </StackPanel>
