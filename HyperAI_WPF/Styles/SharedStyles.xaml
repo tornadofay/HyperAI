@@ -2,6 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
+    <!-- Declare the dependency used by BasedOn below so this dictionary also loads standalone. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ui:ControlsDictionary />
+    </ResourceDictionary.MergedDictionaries>
+
     <Style x:Key="AppTabItem" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
         <Setter Property="Padding" Value="18,9"/>
         <Setter Property="FontSize" Value="13"/>
@@ -26,11 +31,11 @@
         <Setter Property="CornerRadius" Value="4"/>
     </Style>
 
-    <Style x:Key="CompactNumberBox" TargetType="ui:NumberBox">
+    <Style x:Key="CompactNumberBox" TargetType="ui:NumberBox" BasedOn="{StaticResource {x:Type ui:NumberBox}}">
         <Setter Property="SpinButtonPlacementMode" Value="Compact"/>
     </Style>
 
-    <Style x:Key="SecondaryButton" TargetType="ui:Button">
+    <Style x:Key="SecondaryButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
         <Setter Property="Appearance" Value="Secondary"/>
     </Style>
 </ResourceDictionary>

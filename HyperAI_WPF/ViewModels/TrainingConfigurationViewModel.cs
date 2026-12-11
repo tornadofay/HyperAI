@@ -93,8 +93,8 @@ public sealed class TrainingConfigurationViewModel : INotifyPropertyChanged
         EarlyStop = restore.EarlyStop;
         EarlyStopPatience = restore.EarlyStopPatience;
         EarlyStopMinDelta = restore.EarlyStopMinDelta;
-        Optimizer = restore.Optimizer;
-        Loss = restore.Loss;
+        Optimizer = restore.Optimizer ?? "Adam";
+        Loss = restore.Loss ?? "CategoricalCrossEntropy";
         GradientClip = restore.GradientClip;
         AdamBeta1 = restore.AdamBeta1;
         AdamBeta2 = restore.AdamBeta2;

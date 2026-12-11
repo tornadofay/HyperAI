@@ -44,7 +44,7 @@
 
                     <TextBlock Grid.Row="4" Text="Custom CSV path" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
-                        <ui:Button Content="Browse..." Appearance="Secondary" DockPanel.Dock="Right" Padding="10,2" Margin="8,0,0,0" Click="BrowseCsv_Click"/>
+                        <ui:Button Content="Browse..." Style="{DynamicResource SecondaryButton}" DockPanel.Dock="Right" Padding="10,2" Margin="8,0,0,0" Click="BrowseCsv_Click"/>
                         <TextBox x:Name="TxtCustomPath" Text="{Binding CustomPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </DockPanel>
 

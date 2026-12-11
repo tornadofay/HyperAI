@@ -3,11 +3,15 @@ using System.Windows;
 namespace HyperAI_WPF.Tests;
 
 [TestClass]
+[DoNotParallelize]
 public sealed class SharedStylesTests
 {
     [TestMethod]
-    public void SharedStyles_ContainsOriginalReusableKeysWithBasedOn()
+    public void SharedStyles_ContainsReusableKeysAndDerivesFromWpfUiBaseStyles()
     {
+        EnsurePackSchemeRegistered();
+
+        // SharedStyles merges the Wpf.Ui controls dictionary so its BasedOn styles resolve standalone.
         var dictionary = new ResourceDictionary
         {
             Source = new Uri("pack://application:,,,/HyperAI_WPF;component/Styles/SharedStyles.xaml", UriKind.Absolute)
@@ -24,12 +28,25 @@ public sealed class SharedStylesTests
         ];
 
         foreach (var key in keys) Assert.IsTrue(dictionary.Contains(key), $"Missing shared style key {key}.");
+        foreach (var key in keys) Assert.IsNotNull(dictionary[key], $"Shared style {key} is null.");
 
-        Assert.IsNotNull(dictionary["AppTabItem"]);
-        Assert.IsNotNull(dictionary["FormScrollViewer"]);
-        Assert.IsNotNull(dictionary["SectionGroupBox"]);
-        Assert.IsNotNull(dictionary["ChartCard"]);
-        Assert.IsNotNull(dictionary["CompactNumberBox"]);
-        Assert.IsNotNull(dictionary["SecondaryButton"]);
+        // Regression guard: without BasedOn these styles replace the Wpf.Ui implicit style and its
+        // template, which removes NumberBox spin buttons and Button icons/theme styling.
+        Assert.IsNotNull(((Style)dictionary["CompactNumberBox"]!).BasedOn);
+        Assert.IsNotNull(((Style)dictionary["SecondaryButton"]!).BasedOn);
+    }
+
+    private static void EnsurePackSchemeRegistered()
+    {
+        // Without an Application the pack: scheme and resource assembly are not set up automatically.
+        _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
+        try
+        {
+            Application.ResourceAssembly ??= typeof(HyperAI_WPF.App).Assembly;
+        }
+        catch (InvalidOperationException)
+        {
+            // Already fixed by an Application created in another test; nothing to do.
+        }
     }
 }
