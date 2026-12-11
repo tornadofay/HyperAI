@@ -18,6 +18,8 @@ public sealed class LogsViewModel : INotifyPropertyChanged
 
     public UiLogSink Sink { get; } = new();
 
+    public IReadOnlyList<string> LogLevelOptions { get; } = ["Information", "Warning", "Error", "Debug", "Trace"];
+
     private string _minLogLevel = "Information";
     public string MinLogLevel { get => _minLogLevel; set { if (_minLogLevel == value) return; _minLogLevel = value; Raise(nameof(MinLogLevel)); } }
 

@@ -250,16 +250,19 @@ public sealed class NetworkViewModelTests
     }
 
     [TestMethod]
-    public void NetworkSummaryChanged_FiresWithCurrentSummary()
+    public void NetworkSummary_RaisesPropertyChangedWithCurrentSummary()
     {
         var vm = new NetworkViewModel();
         string? emitted = null;
-        vm.NetworkSummaryChanged += summary => emitted = summary;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(NetworkViewModel.NetworkSummary)) emitted = vm.NetworkSummary;
+        };
 
         vm.Layers.Add(new LayerRow("Dense", 2, 4, "Relu", "He"));
 
         Assert.AreEqual(vm.NetworkSummary, emitted);
-        StringAssert.Contains(emitted, "Dense(2->4, Relu)");
+        StringAssert.Contains(emitted!, "Dense(2->4, Relu)");
     }
 
     private static LayerRow CreateFullLayer() => new("Conv2D", 1, 8, "Relu", "He", dropoutRate: 0.3f, momentum: 0.8f, epsilon: 0.0001f)

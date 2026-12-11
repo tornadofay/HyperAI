@@ -23,7 +23,7 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Loss function" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
-                    <ComboBox x:Name="CmbLoss" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" SelectedItem="{Binding Loss, Mode=TwoWay}"/>
+                    <ComboBox x:Name="CmbLoss" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" ItemsSource="{Binding LossOptions}" SelectedItem="{Binding Loss, Mode=TwoWay}"/>
 
                     <TextBlock Grid.Row="1" Text="Batch size" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <ui:NumberBox x:Name="TxtBatchSize" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" Value="{Binding BatchSize, Mode=TwoWay, FallbackValue=128}" SmallChange="1" Minimum="1" Style="{DynamicResource CompactNumberBox}"/>
@@ -53,7 +53,7 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Optimizer" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ComboBox x:Name="CmbOptimizer" Grid.Column="1" Margin="0,0,0,8" SelectedItem="{Binding Optimizer, Mode=TwoWay}"/>
+                    <ComboBox x:Name="CmbOptimizer" Grid.Column="1" Margin="0,0,0,8" ItemsSource="{Binding OptimizerOptions}" SelectedItem="{Binding Optimizer, Mode=TwoWay}"/>
 
                     <TextBlock Grid.Row="1" Text="Adam beta1" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <ui:NumberBox x:Name="TxtAdamBeta1" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Value="{Binding AdamBeta1, Mode=TwoWay, FallbackValue=0.9}" SmallChange="0.01" Minimum="0" Maximum="0.999999" IsEnabled="{Binding IsAdamSelected}" Style="{DynamicResource CompactNumberBox}"/>
@@ -104,13 +104,13 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Regularization" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ComboBox x:Name="CmbRegularization" Grid.Column="1" Margin="0,0,12,8" SelectedItem="{Binding Regularization, Mode=TwoWay}"/>
+                    <ComboBox x:Name="CmbRegularization" Grid.Column="1" Margin="0,0,12,8" ItemsSource="{Binding RegularizationOptions}" SelectedItem="{Binding Regularization, Mode=TwoWay}"/>
 
                     <TextBlock Grid.Column="2" Text="Lambda" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <ui:NumberBox x:Name="TxtRegularizationLambda" Grid.Column="3" Margin="0,0,0,8" Value="{Binding RegularizationLambda, Mode=TwoWay, FallbackValue=0.0001}" SmallChange="0.0001" Minimum="0" IsEnabled="{Binding IsRegularizationEnabled}" Style="{DynamicResource CompactNumberBox}"/>
 
                     <TextBlock Grid.Row="1" Text="LR scheduler" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ComboBox x:Name="CmbScheduler" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" SelectedItem="{Binding Scheduler, Mode=TwoWay}"/>
+                    <ComboBox x:Name="CmbScheduler" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" ItemsSource="{Binding SchedulerOptions}" SelectedItem="{Binding Scheduler, Mode=TwoWay}"/>
 
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="Decay rate" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <ui:NumberBox x:Name="TxtSchedulerDecayRate" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SchedulerDecayRate, Mode=TwoWay, FallbackValue=0.95}" SmallChange="0.01" Minimum="0.000001" Maximum="1" IsEnabled="{Binding IsSchedulerEnabled}" Style="{DynamicResource CompactNumberBox}"/>

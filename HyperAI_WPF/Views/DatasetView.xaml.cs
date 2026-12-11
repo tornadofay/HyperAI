@@ -8,17 +8,6 @@ public partial class DatasetView : UserControl
     public DatasetView()
     {
         InitializeComponent();
-        // Fallbacks for standalone/test construction without DataContext.
-        if (CmbDatasetView.ItemsSource == null)
-        {
-            CmbDatasetView.ItemsSource = ViewModels.DatasetViewModel.BuiltInDatasets;
-            CmbDatasetView.SelectedItem = "Spiral";
-        }
-        if (CmbDifficultyView.ItemsSource == null)
-        {
-            CmbDifficultyView.ItemsSource = new[] { "Easy", "Medium", "Hard" };
-            CmbDifficultyView.SelectedItem = "Medium";
-        }
     }
 
     public ComboBox CmbDatasetView => (ComboBox)FindName("CmbDataset");
@@ -36,10 +25,9 @@ public partial class DatasetView : UserControl
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
             Title = "Select classification CSV"
         };
-        if (dlg.ShowDialog(Window.GetWindow(this)) == true)
-        {
-            // Two-way binding (UpdateSourceTrigger=PropertyChanged) writes this to the VM.
-            TxtCustomPathView.Text = dlg.FileName;
-        }
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        if (DataContext is ViewModels.DatasetViewModel vm) vm.CustomPath = dlg.FileName;
+        else TxtCustomPathView.Text = dlg.FileName;
     }
 }

@@ -45,7 +45,7 @@
                         </ui:Button>
                     </WrapPanel>
 
-                    <ListView x:Name="GridLayers" Height="220" Margin="0,0,0,8" SelectionMode="Single" BorderThickness="1" BorderBrush="#D9DEE5" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" MouseDoubleClick="GridLayers_MouseDoubleClick">
+                    <ListView x:Name="GridLayers" Height="220" Margin="0,0,0,8" SelectionMode="Single" BorderThickness="1" BorderBrush="#D9DEE5" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" ItemsSource="{Binding Layers}" MouseDoubleClick="GridLayers_MouseDoubleClick">
                         <ListView.View>
                             <GridView>
                                 <GridViewColumn Header="Layer" DisplayMemberBinding="{Binding Type}" Width="90"/>
@@ -59,7 +59,7 @@
                     </ListView>
 
                     <TextBlock x:Name="TxtLayerValidation" Foreground="#B26A00" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                    <TextBlock x:Name="TxtNetworkSummary" Text="Network: (not configured)" FontFamily="Consolas" TextWrapping="Wrap" Foreground="#333"/>
+                    <TextBlock x:Name="TxtNetworkSummary" Text="{Binding NetworkSummary, FallbackValue='Network: (not configured)'}" FontFamily="Consolas" TextWrapping="Wrap" Foreground="#333"/>
                 </StackPanel>
             </GroupBox>
         </StackPanel>

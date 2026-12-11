@@ -9,11 +9,6 @@ public partial class NetworkView : UserControl
     public NetworkView()
     {
         InitializeComponent();
-        if (CmbNetworkPresetView.ItemsSource == null)
-        {
-            CmbNetworkPresetView.ItemsSource = new[] { "Recommended (Auto)", "MLP Small (fast)", "MLP Medium", "MLP Deep", "MLP Wide", "Tanh Deep", "BatchNorm + MLP", "Conv2D (image)" };
-            CmbNetworkPresetView.SelectedItem = "Recommended (Auto)";
-        }
     }
 
     public ComboBox CmbNetworkPresetView => (ComboBox)FindName("CmbNetworkPreset");

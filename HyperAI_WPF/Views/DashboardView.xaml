@@ -52,7 +52,7 @@
                 <TextBlock Text="Snapshot:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11"/>
                 <Slider x:Name="SldPredictionSnapshot" Width="150" MinWidth="80" Minimum="0" Maximum="{Binding SnapshotMaximum, Mode=OneWay, FallbackValue=0}" Value="{Binding SnapshotIndex, Mode=TwoWay, FallbackValue=0}" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PredictionSnapshot_ValueChanged"/>
                 <TextBlock x:Name="TxtSnapshotInfo" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="Gray" FontSize="11" Text="{Binding SnapshotInfo, Mode=OneWay, FallbackValue=0/0, TargetNullValue=0/0}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                <TextBlock x:Name="TxtPreviewInfo" Visibility="Collapsed"/>
+                <TextBlock x:Name="TxtPreviewInfo" Visibility="Collapsed" Text="{Binding PreviewInfo, FallbackValue=''}"/>
             </StackPanel>
 
             <Border Grid.Row="1" Grid.Column="0" Margin="0,0,5,0" Style="{DynamicResource ChartCard}">

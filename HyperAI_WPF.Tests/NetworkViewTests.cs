@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using HyperAI_WPF.Models;
+using HyperAI_WPF.ViewModels;
 using HyperAI_WPF.Views;
 
 namespace HyperAI_WPF.Tests;
@@ -19,15 +20,13 @@ public sealed class NetworkViewTests
             var view = new NetworkView();
 
             Assert.IsNotNull(view.CmbNetworkPresetView);
-            Assert.AreEqual("Recommended (Auto)", view.CmbNetworkPresetView.SelectedItem?.ToString() ?? "Recommended (Auto)");
-            Assert.AreEqual("Presets auto-adjust to the selected dataset (input/output/classes). Choose one to experiment quickly.", view.TxtPresetHintView.Text);
             Assert.IsNotNull(view.GridLayersView);
             Assert.AreEqual(220.0, view.GridLayersView.Height);
             Assert.AreEqual(1.0, view.GridLayersView.BorderThickness.Left);
             Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xD9, 0xDE, 0xE5), (view.GridLayersView.BorderBrush as System.Windows.Media.SolidColorBrush)?.Color);
             Assert.AreEqual(System.Windows.Controls.SelectionMode.Single, view.GridLayersView.SelectionMode);
             Assert.AreEqual("", view.TxtLayerValidationView.Text);
-            Assert.AreEqual("Network: (not configured)", view.TxtNetworkSummaryView.Text); // replaced by NetworkViewModel once MainWindow initializes it
+            Assert.AreEqual("Network: (not configured)", view.TxtNetworkSummaryView.Text); // binding fallback until a DataContext is attached
             Assert.AreEqual("Consolas", view.TxtNetworkSummaryView.FontFamily.Source);
             Assert.IsTrue(view.TxtNetworkSummaryView.TextWrapping == TextWrapping.Wrap);
         });

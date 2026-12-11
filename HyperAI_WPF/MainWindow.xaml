@@ -42,20 +42,20 @@
                 </StackPanel>
             </GroupBox>
 
-            <TabControl Grid.Row="1" Margin="0,6,0,0" Padding="0" ItemContainerStyle="{DynamicResource AppTabItem}">
+            <TabControl x:Name="ConfigTabs" Grid.Row="1" Margin="0,6,0,0" Padding="0" ItemContainerStyle="{DynamicResource AppTabItem}">
                 <TabItem Header="Dataset">
-                    <views:DatasetView x:Name="DatasetView"/>
+                    <views:DatasetView x:Name="DatasetView" DataContext="{Binding Dataset}"/>
                 </TabItem>
 
                 <TabItem Header="Network">
-                    <views:NetworkView x:Name="NetworkView"/>
+                    <views:NetworkView x:Name="NetworkView" DataContext="{Binding Network}"/>
                 </TabItem>
 
                 <TabItem Header="Training">
-                    <views:TrainingView x:Name="TrainingView"/>
+                    <views:TrainingView x:Name="TrainingView" DataContext="{Binding TrainingConfiguration}"/>
                 </TabItem>
                 <TabItem Header="Advanced">
-                    <views:AdvancedView x:Name="AdvancedView"/>
+                    <views:AdvancedView x:Name="AdvancedView" DataContext="{Binding TrainingConfiguration}"/>
                 </TabItem>
             </TabControl>
         </Grid>
@@ -70,13 +70,13 @@
             <TextBlock Text="Visualize &amp; Details" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
             <TabControl x:Name="MainTabs" Grid.Row="1" Margin="0,6,0,0" Padding="0" ItemContainerStyle="{DynamicResource AppTabItem}">
                 <TabItem Header="Dashboard">
-                    <views:DashboardView x:Name="DashboardView"/>
+                    <views:DashboardView x:Name="DashboardView" DataContext="{Binding Progress}"/>
                 </TabItem>
                 <TabItem x:Name="TabLogs" Header="Logs">
-                    <views:LogsView x:Name="LogsView"/>
+                    <views:LogsView x:Name="LogsView" DataContext="{Binding Logs}"/>
                 </TabItem>
                 <TabItem Header="Results">
-                    <views:ResultsView x:Name="ResultsView"/>
+                    <views:ResultsView x:Name="ResultsView" DataContext="{Binding Results}"/>
                 </TabItem>
                 <TabItem Header="History">
                     <views:HistoryView x:Name="HistoryView" DataContext="{Binding History}"/>

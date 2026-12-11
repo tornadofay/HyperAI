@@ -20,7 +20,8 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
         "Conv2D (image)"
     });
 
-    public string NetworkSummary { get; private set; } = "Model map: add layers to see the flow.";
+    private string _networkSummary = "Model map: add layers to see the flow.";
+    public string NetworkSummary { get => _networkSummary; private set { if (_networkSummary == value) return; _networkSummary = value; OnPropertyChanged(nameof(NetworkSummary)); } }
 
     private string _selectedPreset = PresetFactory.RecommendedPreset;
     public string SelectedPreset { get => _selectedPreset; set { if (_selectedPreset == value) return; _selectedPreset = value; PresetHint = PresetFactory.GetPresetHint(value); OnPropertyChanged(nameof(SelectedPreset)); } }
@@ -31,7 +32,6 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
     private int _selectedIndex = -1;
     public int SelectedIndex { get => _selectedIndex; set { if (_selectedIndex == value) return; _selectedIndex = value; OnPropertyChanged(nameof(SelectedIndex)); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
 
-    public event Action<string>? NetworkSummaryChanged;
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
 
@@ -149,7 +149,6 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
     public void UpdateNetworkMap()
     {
         NetworkSummary = BuildNetworkSummary(Layers);
-        NetworkSummaryChanged?.Invoke(NetworkSummary);
     }
 
     public void AddLayer()

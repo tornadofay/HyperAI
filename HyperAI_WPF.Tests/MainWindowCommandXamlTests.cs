@@ -1,9 +1,11 @@
 using System.IO;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Xml.Linq;
 using HyperAI_WPF.ViewModels;
+using HyperAI_WPF.Views;
 
 namespace HyperAI_WPF.Tests;
 
@@ -100,6 +102,70 @@ public sealed class MainWindowCommandXamlTests
                 window.Close();
             }
         });
+    }
+
+    [TestMethod]
+    public void ChildViews_BindItemsSourcesSelectionsAndDetailsToViewModels()
+    {
+        RunOnSta(() =>
+        {
+            var temp = Path.Combine(Path.GetTempPath(), "opencode", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", temp);
+            var window = new MainWindow();
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+                var vm = (MainWindowViewModel)(window.DataContext ?? throw new AssertFailedException("MainWindow DataContext was not set."));
+
+                var configTabs = (TabControl)(window.FindName("ConfigTabs") ?? throw new AssertFailedException("Missing ConfigTabs."));
+                var mainTabs = (TabControl)(window.FindName("MainTabs") ?? throw new AssertFailedException("Missing MainTabs."));
+                var network = (NetworkView)(window.FindName("NetworkView") ?? throw new AssertFailedException("Missing NetworkView."));
+                var training = (TrainingView)(window.FindName("TrainingView") ?? throw new AssertFailedException("Missing TrainingView."));
+                var logs = (LogsView)(window.FindName("LogsView") ?? throw new AssertFailedException("Missing LogsView."));
+                var results = (ResultsView)(window.FindName("ResultsView") ?? throw new AssertFailedException("Missing ResultsView."));
+                var history = (HistoryView)(window.FindName("HistoryView") ?? throw new AssertFailedException("Missing HistoryView."));
+
+                SelectTab(configTabs, "Network");
+                window.UpdateLayout();
+                Assert.AreSame(vm.Network.Layers, network.GridLayersView.ItemsSource);
+                Assert.AreEqual(vm.Network.SelectedPreset, network.CmbNetworkPresetView.SelectedItem);
+                Assert.AreEqual(vm.Network.NetworkSummary, network.TxtNetworkSummaryView.Text);
+
+                SelectTab(configTabs, "Training");
+                window.UpdateLayout();
+                Assert.AreSame(vm.TrainingConfiguration.OptimizerOptions, training.CmbOptimizerView.ItemsSource);
+                Assert.AreEqual(vm.TrainingConfiguration.Optimizer, training.CmbOptimizerView.SelectedItem);
+                Assert.AreSame(vm.TrainingConfiguration.SchedulerOptions, training.CmbSchedulerView.ItemsSource);
+
+                SelectTab(mainTabs, "Logs");
+                window.UpdateLayout();
+                Assert.AreSame(vm.Logs.VisibleLogs, logs.GridLogsView.ItemsSource);
+                Assert.AreEqual(vm.Logs.MinLogLevel, logs.CmbLogLevelView.SelectedItem);
+
+                SelectTab(mainTabs, "Results");
+                window.UpdateLayout();
+                vm.Results.ResultText = "result text";
+                Assert.AreEqual("result text", results.TxtResultView.Text);
+
+                SelectTab(mainTabs, "History");
+                window.UpdateLayout();
+                Assert.AreSame(vm.History.History, history.GridHistoryView.ItemsSource);
+            }
+            finally
+            {
+                window.Close();
+                Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
+                try { Directory.Delete(temp, recursive: true); } catch { }
+            }
+        });
+    }
+
+    private static void SelectTab(TabControl tabs, string header)
+    {
+        tabs.SelectedItem = tabs.Items.OfType<TabItem>().First(item => item.Header?.ToString() == header);
     }
 
     private static string ReadRepoFile(params string[] relativeParts)

@@ -15,7 +15,7 @@
 
         <StackPanel Margin="0,0,0,6" VerticalAlignment="Center" Orientation="Horizontal">
             <TextBlock Text="Level:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
-            <ComboBox x:Name="CmbLogLevel" Width="100" Margin="0,0,8,0" FontSize="12" SelectedItem="{Binding MinLogLevel}"/>
+            <ComboBox x:Name="CmbLogLevel" Width="100" Margin="0,0,8,0" FontSize="12" ItemsSource="{Binding LogLevelOptions}" SelectedItem="{Binding MinLogLevel}"/>
             <CheckBox x:Name="ChkLogInfo" Content="Info" IsChecked="{Binding ShowInfo}" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
             <CheckBox x:Name="ChkLogWarn" Content="Warn/Error" IsChecked="{Binding ShowWarnErr}" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
             <CheckBox x:Name="ChkLogDebug" Content="Debug" IsChecked="{Binding ShowDebug}" Margin="0,0,8,0" Padding="2,0,0,0" FontSize="12" VerticalAlignment="Center" Checked="LogFilter_TextChanged" Unchecked="LogFilter_TextChanged"/>
@@ -29,7 +29,7 @@
         </DockPanel>
 
         <TextBlock Grid.Row="2" Margin="0,0,0,8" Foreground="Gray" FontSize="12" Text="Tip: keep Info + Warnings for normal use. Enable Debug/Trace only when investigating."/>
-        <ListView x:Name="GridLogs" Grid.Row="3" BorderThickness="1" BorderBrush="#D9DEE5">
+        <ListView x:Name="GridLogs" Grid.Row="3" BorderThickness="1" BorderBrush="#D9DEE5" ItemsSource="{Binding VisibleLogs}">
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="Time" DisplayMemberBinding="{Binding Time}" Width="140"/>

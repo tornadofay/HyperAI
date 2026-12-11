@@ -79,28 +79,10 @@ public partial class MainWindow : Window, ITrainingRunUi
             _dialogs,
             this,
             CaptureUiConfig);
-        // ItemsSources must be set before DataContext so SelectedItem bindings can resolve.
-        TrainingView.CmbOptimizerView.ItemsSource = new[] { "Adam", "SGD" };
-        TrainingView.CmbLossView.ItemsSource = new[] { "CategoricalCrossEntropy", "BinaryCrossEntropy", "MeanSquaredError" };
-        TrainingView.CmbRegularizationView.ItemsSource = new[] { "None", "L1", "L2" };
-        TrainingView.CmbSchedulerView.ItemsSource = new[] { "None", "ExponentialDecay" };
-        LogsView.CmbLogLevelView.ItemsSource = new[] { "Information", "Warning", "Error", "Debug", "Trace" };
-        _logsViewModel.MinLogLevel = "Information";
+
         DataContext = _viewModel;
 
-        NetworkView.GridLayersView.ItemsSource = Layers;
-        HistoryView.GridHistoryView.ItemsSource = RunHistory;
-        HistoryView.DataContext = _historyViewModel;
-        DatasetView.DataContext = _datasetViewModel;
-        NetworkView.DataContext = _networkViewModel;
-        TrainingView.DataContext = _trainingConfigurationViewModel;
-        AdvancedView.DataContext = _trainingConfigurationViewModel;
-        LogsView.DataContext = _logsViewModel;
-        LogsView.GridLogsView.ItemsSource = VisibleLogs;
         LogsView.ColumnsRequested = anchor => _gridColumnsEditor.ShowColumnsEditor(LogsView.GridLogsView, anchor, () => _gridColumnsEditor.Save(LogsView.GridLogsView, HistoryView.GridHistoryView));
-        DashboardView.DataContext = _progressViewModel;
-        ResultsView.DataContext = _resultsViewModel;
-        _networkViewModel.NetworkSummaryChanged += summary => NetworkView.TxtNetworkSummaryView.Text = summary;
         _networkViewModel.Dialogs = _dialogs;
         _networkViewModel.GetDataset = () => _datasetViewModel.SelectedDataset;
         _networkViewModel.GetClassCount = () => _datasetViewModel.SpiralClasses;
@@ -321,17 +303,17 @@ public partial class MainWindow : Window, ITrainingRunUi
             var data = HyperAI_WPF.Services.DatasetFactory.Build(ui);
             if (!DatasetViewModel.CanRenderScatterPreview(data.TrainData))
             {
-                DashboardView.TxtPreviewInfoView.Text = $"Dataset: {data.Name}. {data.Details}. Scatter preview is available for 2D feature datasets; image datasets are shown by training metrics/prediction counts.";
+                _progressViewModel.PreviewInfo = $"Dataset: {data.Name}. {data.Details}. Scatter preview is available for 2D feature datasets; image datasets are shown by training metrics/prediction counts.";
                 ChartRenderer.DrawScatter(DashboardView.PlotDatasetPreviewView, "", new List<(double x, double y, int label)>(), showLegend: false);
                 return;
             }
             var points = DatasetViewModel.BuildScatterPreview(data.TrainData, data.TrainLabels);
             ChartRenderer.DrawScatter(DashboardView.PlotDatasetPreviewView, "", points, showLegend: false);
-            DashboardView.TxtPreviewInfoView.Text = $"Showing {points.Count} points from {data.Name}. {data.Details}";
+            _progressViewModel.PreviewInfo = $"Showing {points.Count} points from {data.Name}. {data.Details}";
         }
         catch (Exception ex)
         {
-            DashboardView.TxtPreviewInfoView.Text = "Preview failed: " + ex.Message;
+            _progressViewModel.PreviewInfo = "Preview failed: " + ex.Message;
         }
     }
 

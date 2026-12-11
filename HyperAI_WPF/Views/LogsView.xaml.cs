@@ -41,14 +41,11 @@ public partial class LogsView : UserControl
     public void Clear()
     {
         Vm?.ClearLogs();
-        if (GridLogsView != null)
-            GridLogsView.ItemsSource = Vm?.VisibleLogs;
     }
 
     private void Render(bool scrollToBottom)
     {
         if (Vm == null || GridLogsView == null) return;
-        GridLogsView.ItemsSource = Vm.VisibleLogs;
         if (scrollToBottom && Vm.VisibleLogs.Count > 0) GridLogsView.ScrollIntoView(Vm.VisibleLogs[^1]);
     }
 

@@ -11,9 +11,6 @@ public partial class DashboardView : UserControl
     public DashboardView()
     {
         InitializeComponent();
-        // Preserve original default when no DataContext/binding source is attached.
-        SldPredictionSnapshotView.SetCurrentValue(System.Windows.Controls.Primitives.RangeBase.MaximumProperty, 0d);
-        SldPredictionSnapshotView.SetCurrentValue(System.Windows.Controls.Primitives.RangeBase.ValueProperty, 0d);
     }
 
     public ProgressBar PrgEpochView => (ProgressBar)FindName("PrgEpoch");

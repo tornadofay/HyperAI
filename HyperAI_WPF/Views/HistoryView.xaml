@@ -13,7 +13,7 @@
             <ui:Button Content="Clear History" Style="{DynamicResource SecondaryButton}" Padding="10,4" Command="{Binding ClearHistoryCommand}" Click="ClearHistory_Click"/>
             <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="Gray" Text="Recent training runs (this session)."/>
         </DockPanel>
-        <ListView x:Name="GridHistory" Grid.Row="1" BorderThickness="1" BorderBrush="#D9DEE5">
+        <ListView x:Name="GridHistory" Grid.Row="1" BorderThickness="1" BorderBrush="#D9DEE5" ItemsSource="{Binding History}">
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="Time" DisplayMemberBinding="{Binding Time}" Width="140"/>

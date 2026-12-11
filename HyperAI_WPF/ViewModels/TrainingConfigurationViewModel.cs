@@ -6,6 +6,11 @@ namespace HyperAI_WPF.ViewModels;
 
 public sealed class TrainingConfigurationViewModel : INotifyPropertyChanged
 {
+    public IReadOnlyList<string> OptimizerOptions { get; } = ["Adam", "SGD"];
+    public IReadOnlyList<string> LossOptions { get; } = ["CategoricalCrossEntropy", "BinaryCrossEntropy", "MeanSquaredError"];
+    public IReadOnlyList<string> RegularizationOptions { get; } = ["None", "L1", "L2"];
+    public IReadOnlyList<string> SchedulerOptions { get; } = ["None", "ExponentialDecay"];
+
     public event PropertyChangedEventHandler? PropertyChanged;
     void P(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
     bool Set<T>(ref T field, T value, string name) { if (EqualityComparer<T>.Default.Equals(field, value)) return false; field = value; P(name); return true; }

@@ -20,6 +20,9 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
     private string _snapshotInfo = "0/0";
     public string SnapshotInfo { get => _snapshotInfo; private set { if (_snapshotInfo == value) return; _snapshotInfo = value; Raise(nameof(SnapshotInfo)); } }
 
+    private string _previewInfo = "";
+    public string PreviewInfo { get => _previewInfo; set { if (_previewInfo == value) return; _previewInfo = value; Raise(nameof(PreviewInfo)); } }
+
     private int _snapshotMaximum;
     public int SnapshotMaximum { get => _snapshotMaximum; private set { if (_snapshotMaximum == value) return; _snapshotMaximum = value; Raise(nameof(SnapshotMaximum)); } }
 
