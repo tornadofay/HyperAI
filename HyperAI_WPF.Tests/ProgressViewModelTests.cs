@@ -14,10 +14,10 @@ public sealed class ProgressViewModelTests
 
         var update = vm.ApplyProgress(p, new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
-        Assert.AreEqual(3, update.EpochMaximum);
-        Assert.AreEqual(1, update.EpochValue);
-        Assert.AreEqual(10, update.BatchMaximum);
-        Assert.AreEqual(0, update.BatchValue);
+        Assert.AreEqual(3, vm.EpochMaximum);
+        Assert.AreEqual(1, vm.EpochValue);
+        Assert.AreEqual(10, vm.BatchMaximum);
+        Assert.AreEqual(0, vm.BatchValue);
         Assert.AreEqual("Epoch 1/3 Batch 0/10 Loss=0.400000", update.StatusText);
         Assert.IsTrue(update.IsEpochCompleted);
         Assert.IsTrue(update.ShouldDraw);
@@ -88,9 +88,12 @@ public sealed class ProgressViewModelTests
     {
         var vm = new ProgressViewModel();
 
-        var first = vm.ApplyProgress(BatchProgress(epoch: 1, batch: 1, totalBatches: 3, loss: 0.5f));
-        var second = vm.ApplyProgress(BatchProgress(epoch: 1, batch: 2, totalBatches: 3, loss: 0.4f));
+        vm.ApplyProgress(BatchProgress(epoch: 1, batch: 1, totalBatches: 3, loss: 0.5f));
+        Assert.AreEqual(1, vm.BatchValue);
+        vm.ApplyProgress(BatchProgress(epoch: 1, batch: 2, totalBatches: 3, loss: 0.4f));
+        Assert.AreEqual(2, vm.BatchValue);
         var nextEpoch = vm.ApplyProgress(new ProgressInfo(Epoch: 2, TotalEpochs: 3, Batch: 1, TotalBatches: 3, Loss: 0.3f));
+        Assert.AreEqual(1, vm.BatchValue); // Batch progress resets per epoch in input; x accumulates globally.
 
         Assert.AreEqual(3, vm.BatchStep);
         Assert.AreEqual(3, vm.BatchLossPoints.Count);
@@ -100,9 +103,6 @@ public sealed class ProgressViewModelTests
         Assert.AreEqual(0.4f, vm.BatchLossPoints[1].y, 1e-9);
         Assert.AreEqual(3.0, vm.BatchLossPoints[2].x);
         Assert.AreEqual(0.3f, vm.BatchLossPoints[2].y, 1e-9);
-        Assert.AreEqual(1, first.BatchValue);
-        Assert.AreEqual(2, second.BatchValue);
-        Assert.AreEqual(1, nextEpoch.BatchValue); // Batch progress resets per epoch in input; x accumulates globally.
         Assert.AreEqual("Epoch 2/3 Batch 1/3", nextEpoch.StatusText.Substring(0, "Epoch 2/3 Batch 1/3".Length));
     }
 

@@ -26,6 +26,18 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
     private int _snapshotIndex;
     public int SnapshotIndex { get => _snapshotIndex; set { if (_snapshotIndex == value) return; _snapshotIndex = value; Raise(nameof(SnapshotIndex)); } }
 
+    private int _epochMaximum = 1;
+    public int EpochMaximum { get => _epochMaximum; private set { if (_epochMaximum == value) return; _epochMaximum = value; Raise(nameof(EpochMaximum)); } }
+
+    private int _epochValue;
+    public int EpochValue { get => _epochValue; private set { if (_epochValue == value) return; _epochValue = value; Raise(nameof(EpochValue)); } }
+
+    private int _batchMaximum = 1;
+    public int BatchMaximum { get => _batchMaximum; private set { if (_batchMaximum == value) return; _batchMaximum = value; Raise(nameof(BatchMaximum)); } }
+
+    private int _batchValue;
+    public int BatchValue { get => _batchValue; private set { if (_batchValue == value) return; _batchValue = value; Raise(nameof(BatchValue)); } }
+
     public List<(double x, double y)> ValidationLossPoints { get; } = [];
     public List<(double x, double y)> BatchLossPoints { get; } = [];
     public List<(double x, double y, int label)> PredictionPoints { get; } = [];
@@ -48,6 +60,11 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
         int batchMaximum = Math.Max(1, p.TotalBatches);
         int batchValue = Math.Min(Math.Max(0, p.Batch), p.TotalBatches);
         string statusText = $"Epoch {p.Epoch}/{p.TotalEpochs} Batch {Math.Max(0, p.Batch)}/{p.TotalBatches} Loss={p.Loss:F6}";
+
+        EpochMaximum = epochMaximum;
+        EpochValue = epochValue;
+        BatchMaximum = batchMaximum;
+        BatchValue = batchValue;
 
         bool shouldDraw = false;
         string? renderedProgressLines = null;
@@ -95,10 +112,6 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
 
         return new ProgressUpdate
         {
-            EpochMaximum = epochMaximum,
-            EpochValue = epochValue,
-            BatchMaximum = batchMaximum,
-            BatchValue = batchValue,
             StatusText = statusText,
             ShouldDraw = shouldDraw,
             IsEpochCompleted = p.Batch < 0,
@@ -186,6 +199,10 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
         SnapshotMaximum = 0;
         SnapshotIndex = 0;
         SnapshotInfo = "0/0";
+        EpochMaximum = 1;
+        EpochValue = 0;
+        BatchMaximum = 1;
+        BatchValue = 0;
     }
 
     public void ClearProgressLines()
@@ -220,10 +237,6 @@ public sealed class ProgressViewModel : INotifyPropertyChanged
 
 public sealed record ProgressUpdate
 {
-    public int EpochMaximum { get; init; }
-    public int EpochValue { get; init; }
-    public int BatchMaximum { get; init; }
-    public int BatchValue { get; init; }
     public string StatusText { get; init; } = "";
     public bool ShouldDraw { get; init; }
     public bool IsEpochCompleted { get; init; }

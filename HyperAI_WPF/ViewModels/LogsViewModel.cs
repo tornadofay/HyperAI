@@ -1,12 +1,15 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using HyperAI_WPF.Logging;
 using HyperAI_WPF.Models;
 using Microsoft.Extensions.Logging;
 
 namespace HyperAI_WPF.ViewModels;
 
-public sealed class LogsViewModel
+public sealed class LogsViewModel : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     public const int MaxPerFlush = 250;
     public const int TraceCapacity = 2000;
     public const int DebugCapacity = 2000;
@@ -15,13 +18,26 @@ public sealed class LogsViewModel
 
     public UiLogSink Sink { get; } = new();
 
-    public string MinLogLevel { get; set; } = "Information";
-    public bool ShowInfo { get; set; } = true;
-    public bool ShowDebug { get; set; }
-    public bool ShowTrace { get; set; }
-    public bool ShowWarnErr { get; set; } = true;
-    public string Filter { get; set; } = string.Empty;
-    public bool AutoScroll { get; set; } = true;
+    private string _minLogLevel = "Information";
+    public string MinLogLevel { get => _minLogLevel; set { if (_minLogLevel == value) return; _minLogLevel = value; Raise(nameof(MinLogLevel)); } }
+
+    private bool _showInfo = true;
+    public bool ShowInfo { get => _showInfo; set { if (_showInfo == value) return; _showInfo = value; Raise(nameof(ShowInfo)); } }
+
+    private bool _showDebug;
+    public bool ShowDebug { get => _showDebug; set { if (_showDebug == value) return; _showDebug = value; Raise(nameof(ShowDebug)); } }
+
+    private bool _showTrace;
+    public bool ShowTrace { get => _showTrace; set { if (_showTrace == value) return; _showTrace = value; Raise(nameof(ShowTrace)); } }
+
+    private bool _showWarnErr = true;
+    public bool ShowWarnErr { get => _showWarnErr; set { if (_showWarnErr == value) return; _showWarnErr = value; Raise(nameof(ShowWarnErr)); } }
+
+    private string _filter = string.Empty;
+    public string Filter { get => _filter; set { if (_filter == value) return; _filter = value; Raise(nameof(Filter)); } }
+
+    private bool _autoScroll = true;
+    public bool AutoScroll { get => _autoScroll; set { if (_autoScroll == value) return; _autoScroll = value; Raise(nameof(AutoScroll)); } }
 
     public ObservableCollection<LogRow> InfoLogs { get; } = [];
     public ObservableCollection<LogRow> DebugLogs { get; } = [];

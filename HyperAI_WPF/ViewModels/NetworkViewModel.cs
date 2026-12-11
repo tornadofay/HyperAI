@@ -38,7 +38,7 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
     public IDialogService? Dialogs { get; set; }
     public Func<string>? GetDataset { get; set; }
     public Func<int>? GetClassCount { get; set; }
-    public Action<string, NamedNetworkPreset?>? PresetApplied { get; set; }
+    public Action<NetworkPresetApplication>? PresetApplied { get; set; }
     public Action? ConfigValidationRequested { get; set; }
 
     public RelayCommand AddLayerCommand { get; }
@@ -193,7 +193,9 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
         if (preset == PresetFactory.RecommendedPreset)
         {
             var rec = ApplyDatasetPreset(dataset, GetClassCount?.Invoke() ?? 3);
-            PresetApplied?.Invoke($"Recommended preset applied for {dataset}.", null);
+            PresetApplied?.Invoke(new NetworkPresetApplication(
+                $"Recommended preset applied for {dataset}.",
+                NetworkPresetFollowUp.DatasetDefaults));
             ConfigValidationRequested?.Invoke();
             return;
         }
@@ -208,14 +210,19 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
         if (preset == PresetFactory.Conv2DImagePreset)
         {
             ApplyDatasetPreset(dataset, GetClassCount?.Invoke() ?? 3);
-            PresetApplied?.Invoke($"Conv2D image preset applied for {dataset}.", null);
+            PresetApplied?.Invoke(new NetworkPresetApplication(
+                $"Conv2D image preset applied for {dataset}.",
+                NetworkPresetFollowUp.DatasetDefaults));
             ConfigValidationRequested?.Invoke();
             return;
         }
 
         int classCount = Math.Max(2, GetClassCount?.Invoke() ?? 3);
         var named = ApplyNamedNetworkPreset(dataset, preset, classCount);
-        PresetApplied?.Invoke($"Preset '{preset}' applied for {dataset}.", named);
+        PresetApplied?.Invoke(new NetworkPresetApplication(
+            $"Preset '{preset}' applied for {dataset}.",
+            NetworkPresetFollowUp.NamedNetworkPreset,
+            named));
         ConfigValidationRequested?.Invoke();
     }
 
@@ -238,3 +245,15 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
         return "Model map: " + string.Join("  ->  ", parts);
     }
 }
+
+public enum NetworkPresetFollowUp
+{
+    None,
+    NamedNetworkPreset,
+    DatasetDefaults
+}
+
+public sealed record NetworkPresetApplication(
+    string Status,
+    NetworkPresetFollowUp FollowUp,
+    NamedNetworkPreset? NamedPreset = null);

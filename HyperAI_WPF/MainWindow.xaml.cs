@@ -22,7 +22,7 @@ using System.Windows.Threading;
 
 namespace HyperAI_WPF;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, ITrainingRunUi
 {
     private readonly DispatcherTimer _logTimer;
     private readonly GridColumnsEditor _gridColumnsEditor = new();
@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private readonly ProgressViewModel _progressViewModel;
     private readonly ResultsViewModel _resultsViewModel;
     private readonly TrainingConfigurationViewModel _trainingConfigurationViewModel;
+    private readonly TrainingRunCoordinator _runCoordinator;
 
     public ObservableCollection<LayerRow> Layers => _networkViewModel.Layers;
     public ObservableCollection<LogRow> InfoLogs => _logsViewModel.InfoLogs;
@@ -67,6 +68,17 @@ public partial class MainWindow : Window
         _progressViewModel = _viewModel.Progress;
         _resultsViewModel = _viewModel.Results;
         _trainingConfigurationViewModel = _viewModel.TrainingConfiguration;
+        _runCoordinator = new TrainingRunCoordinator(
+            _viewModel,
+            _trainingViewModel,
+            _progressViewModel,
+            _resultsViewModel,
+            _historyViewModel,
+            _logsViewModel,
+            _networkViewModel,
+            _dialogs,
+            this,
+            CaptureUiConfig);
         // ItemsSources must be set before DataContext so SelectedItem bindings can resolve.
         TrainingView.CmbOptimizerView.ItemsSource = new[] { "Adam", "SGD" };
         TrainingView.CmbLossView.ItemsSource = new[] { "CategoricalCrossEntropy", "BinaryCrossEntropy", "MeanSquaredError" };
@@ -93,19 +105,11 @@ public partial class MainWindow : Window
         _networkViewModel.GetDataset = () => _datasetViewModel.SelectedDataset;
         _networkViewModel.GetClassCount = () => _datasetViewModel.SpiralClasses;
         _networkViewModel.ConfigValidationRequested = UpdateConfigValidation;
-        _networkViewModel.PresetApplied = (status, namedPreset) =>
-        {
-            if (namedPreset != null)
-            {
-                _trainingConfigurationViewModel.ApplyNamedPreset(namedPreset);
-            }
-            else if (status.StartsWith("Recommended preset applied for ", StringComparison.Ordinal) || status.StartsWith("Conv2D image preset applied for ", StringComparison.Ordinal))
-            {
-                ApplyDatasetDefaults(_datasetViewModel.SelectedDataset);
-            }
-            UpdateConfigValidation();
-            SetStatus(status);
-        };
+        _ = new NetworkPresetWorkflow(
+            _networkViewModel,
+            _datasetViewModel,
+            _trainingConfigurationViewModel,
+            SetStatus);
         _trainingViewModel.StateChanged += OnRunStateChanged;
         _historyViewModel.LoadFromDisk();
         _gridColumnsEditor.Load(LogsView.GridLogsView, HistoryView.GridHistoryView);
@@ -164,35 +168,8 @@ public partial class MainWindow : Window
         catch { /* best-effort preview */ }
     }
 
-
-
-
-
-
-
-
-
-
     private void ApplyDatasetDefaults(string dataset)
-    {
-        var defaults = _datasetViewModel.CreateDefaults(
-            dataset,
-            _datasetViewModel.SpiralClasses <= 0 ? (dataset == "Pinwheel" ? 5 : 2) : _datasetViewModel.SpiralClasses,
-            _datasetViewModel.SpiralSamples);
-
-        _datasetViewModel.DifficultyEnabled = defaults.DifficultyEnabled;
-        _datasetViewModel.SeedEnabled = defaults.SeedEnabled;
-        _datasetViewModel.ValidationSplitEnabled = defaults.ValidationSplitEnabled;
-        _datasetViewModel.SamplesEnabled = defaults.SamplesEnabled;
-        _datasetViewModel.ClassesEnabled = defaults.ClassesEnabled;
-
-        _trainingConfigurationViewModel.Loss = defaults.Loss;
-        _trainingConfigurationViewModel.BatchSize = defaults.BatchSize;
-        _trainingConfigurationViewModel.Epochs = defaults.Epochs;
-        _trainingConfigurationViewModel.LearningRate = defaults.LearningRate;
-        if (defaults.SpiralClasses is int classes) _datasetViewModel.SpiralClasses = classes;
-        if (defaults.SpiralSamples is int samples) _datasetViewModel.SpiralSamples = samples;
-    }
+        => DatasetDefaultsApplier.Apply(_datasetViewModel, _trainingConfigurationViewModel, dataset);
 
     private void LoadPreset(string dataset)
     {
@@ -218,14 +195,7 @@ public partial class MainWindow : Window
         LogsView.Refresh();
     }
 
-    private void SetRunState(RunState state, string? status = null) => _trainingViewModel.SetState(state, status);
-
-    private void SetStatus(string text)
-    {
-        _viewModel.StatusText = text;
-        if (DashboardView?.LblStatusView != null)
-            DashboardView.LblStatusView.Text = text;
-    }
+    private void SetStatus(string text) => _viewModel.StatusText = text;
 
     private void OnRunStateChanged(RunState state, string? status)
     {
@@ -253,88 +223,21 @@ public partial class MainWindow : Window
 
     private void DrawPredictionChart() => DashboardView.DrawPredictionChart();
 
-    private async Task RunAsync()
+    private Task RunAsync() => _runCoordinator.RunAsync();
+
+    void ITrainingRunUi.ShowLogsWithWarnings() => ShowLogsWithWarnings();
+
+    private void ShowLogsWithWarnings()
     {
-        if (Layers.Count == 0)
-        {
-            _dialogs.ShowWarning("Add at least one layer.", "Network");
-            return;
-        }
-
-        var ui = CaptureUiConfig();
-        var issues = _trainingViewModel.Validate(ui);
-        if (issues.Count > 0)
-        {
-            MainTabs.SelectedItem = TabLogs; LogsView.ChkLogWarnView.IsChecked = true;
-            _viewModel.ConfigValidationText = "Config issues: " + string.Join(" | ", issues);
-            _viewModel.ConfigValidationForeground = "#FF8C00";
-            SetStatus("Fix configuration before training.");
-            return;
-        }
-        _viewModel.ConfigValidationText = "Configuration OK. Starting...";
-        _viewModel.ConfigValidationForeground = "#696969";
-
-        ResultsView.TxtResultView.Clear();
-        DashboardView.TxtProgressView.Clear();
-        ClearLogs();
-        ClearChartData();
-        _progressViewModel.ResetRunMetrics();
-        _resultsViewModel.StartRun(ui);
-        _viewModel.RaiseCommandStatesChanged();
-        _progressViewModel.LastPredictionDetails.Clear();
-        _progressViewModel.PredictionSnapshots.Clear();
-        DashboardView.SldPredictionSnapshotView.Minimum = 0;
-        DashboardView.SldPredictionSnapshotView.Maximum = 0;
-        DashboardView.SldPredictionSnapshotView.Value = 0;
-        DashboardView.TxtSnapshotInfoView.Text = "0/0";
-        _viewModel.RunSummaryText = "Run summary: running...";
-
-        try
-        {
-            var progress = new Progress<ProgressInfo>(p => Dispatcher.BeginInvoke(() => ReportProgress(p)));
-            var minLogLevel = Enum.TryParse<LogLevel>(_logsViewModel.MinLogLevel, out var lvl) ? lvl : LogLevel.Information;
-            var result = await _trainingViewModel.RunTrainingAsync(ui, _logsViewModel.Sink, progress, minLogLevel);
-
-            _resultsViewModel.SetResult(ui, result);
-            _viewModel.RaiseCommandStatesChanged();
-            _progressViewModel.SetLastPredictionDetails(result.Predictions);
-            RenderPredictionPoints();
-
-            var report = TrainingViewModel.BuildCompletedReport(ui, result, _progressViewModel.LastTrainLoss, _progressViewModel.LastValLoss, _progressViewModel.BestValLoss, _progressViewModel.BestValEpoch);
-            ResultsView.TxtResultView.Text = report.ResultText;
-            _viewModel.RunSummaryText = report.RunSummary;
-            AddHistoryRow(ui, report.HistoryStatus, report.HistoryValLoss, report.HistoryAccuracy, report.HistoryNote);
-            _viewModel.ConfigValidationText = report.ValidationMessage;
-            _viewModel.ConfigValidationForeground = "#228B22";
-            SetRunState(RunState.Completed, report.StatusMessage);
-        }
-        catch (OperationCanceledException)
-        {
-            var report = TrainingViewModel.BuildCancelledReport(_progressViewModel.LastTrainLoss, _progressViewModel.LastValLoss, _progressViewModel.BestValLoss, _progressViewModel.BestValEpoch);
-            ResultsView.TxtResultView.Text = report.ResultText;
-            _viewModel.RunSummaryText = report.RunSummary;
-            AddHistoryRow(ui, report.HistoryStatus, report.HistoryValLoss, report.HistoryAccuracy, report.HistoryNote);
-            _viewModel.ConfigValidationText = report.ValidationMessage;
-            _viewModel.ConfigValidationForeground = "#FF8C00";
-            SetRunState(RunState.Cancelled, report.StatusMessage);
-        }
-        catch (Exception ex)
-        {
-            var report = TrainingViewModel.BuildFailedReport(ex);
-            ResultsView.TxtResultView.Text = report.ResultText;
-            _viewModel.RunSummaryText = report.RunSummary;
-            MainTabs.SelectedItem = TabLogs; LogsView.ChkLogWarnView.IsChecked = true;
-            AddHistoryRow(ui, report.HistoryStatus, report.HistoryValLoss, report.HistoryAccuracy, report.HistoryNote);
-            _viewModel.ConfigValidationText = report.ValidationMessage;
-            _viewModel.ConfigValidationForeground = "#B22222";
-            SetRunState(RunState.Failed, report.StatusMessage);
-        }
-        finally
-        {
-            _trainingViewModel.EndRun();
-            _viewModel.RaiseCommandStatesChanged();
-        }
+        MainTabs.SelectedItem = TabLogs;
+        _logsViewModel.ShowWarnErr = true;
+        LogsView.Refresh();
     }
+
+    void ITrainingRunUi.RefreshLogs() => LogsView.Refresh();
+    void ITrainingRunUi.ClearPredictionChart() => DrawPredictionChart();
+    void ITrainingRunUi.DrawChart() => DrawChart();
+    void ITrainingRunUi.RenderPredictionPoints() => DashboardView.RenderPredictionPoints();
 
     private void ResetDefaults()
     {
@@ -408,32 +311,6 @@ public partial class MainWindow : Window
             Layers);
     }
 
-    private void ReportProgress(ProgressInfo p)
-    {
-        var update = _progressViewModel.ApplyProgress(p);
-
-        DashboardView.PrgEpochView.Maximum = update.EpochMaximum;
-        DashboardView.PrgEpochView.Value = update.EpochValue;
-        DashboardView.PrgBatchView.Maximum = update.BatchMaximum;
-        DashboardView.PrgBatchView.Value = update.BatchValue;
-        SetStatus(update.StatusText);
-
-        if (update.IsEpochCompleted)
-        {
-            if (update.RenderedProgressLines != null) DashboardView.TxtProgressView.Text = update.RenderedProgressLines;
-            if (update.SnapshotAdded)
-            {
-                DashboardView.SldPredictionSnapshotView.Minimum = 0;
-                DashboardView.SldPredictionSnapshotView.Maximum = update.SnapshotCount - 1;
-                DashboardView.SldPredictionSnapshotView.Value = update.SnapshotIndex; // triggers render
-                DashboardView.TxtSnapshotInfoView.Text = $"{update.SnapshotCount}/{update.SnapshotCount}";
-            }
-            if (update.RunSummary != null) TxtRunSummary.Text = update.RunSummary;
-        }
-
-        if (update.ShouldDraw) DrawChart();
-    }
-
     private void FlushLogs() => LogsView.FlushFromSink();
 
     private void PreviewDataset_Click(object sender, RoutedEventArgs e)
@@ -458,11 +335,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RenderPredictionPoints() => DashboardView.RenderPredictionPoints();
-
-    private void AddHistoryRow(UiRunConfig ui, string status, float valLoss, float accuracy, string note)
-        => _historyViewModel.AddHistoryRow(ui, status, valLoss, accuracy, note);
-
     private void ExportResult()
     {
         try
@@ -480,7 +352,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MainTabs.SelectedItem = TabLogs; LogsView.ChkLogWarnView.IsChecked = true;
+            ShowLogsWithWarnings();
             _dialogs.ShowError(ex.Message, "Export failed");
         }
     }
@@ -496,7 +368,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MainTabs.SelectedItem = TabLogs; LogsView.ChkLogWarnView.IsChecked = true;
+            ShowLogsWithWarnings();
             _dialogs.ShowError(ex.Message, "Save config failed");
         }
     }
@@ -513,7 +385,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MainTabs.SelectedItem = TabLogs; LogsView.ChkLogWarnView.IsChecked = true;
+            ShowLogsWithWarnings();
             _dialogs.ShowError(ex.Message, "Load config failed");
         }
     }

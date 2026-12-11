@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using HyperAI_WPF.Models;
@@ -5,16 +6,31 @@ using HyperAI_WPF.Services;
 
 namespace HyperAI_WPF.ViewModels;
 
-public sealed class ResultsViewModel
+public sealed class ResultsViewModel : INotifyPropertyChanged
 {
     public RunResult? LastResult { get; private set; }
     public UiRunConfig? LastRunConfig { get; private set; }
     public bool CanExport => LastResult != null;
 
+    private string _resultText = "";
+    public string ResultText
+    {
+        get => _resultText;
+        set
+        {
+            if (_resultText == value) return;
+            _resultText = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ResultText)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public void StartRun(UiRunConfig config)
     {
         LastRunConfig = config;
         LastResult = null;
+        ResultText = "";
     }
 
     public void SetResult(UiRunConfig config, RunResult result)
@@ -27,6 +43,7 @@ public sealed class ResultsViewModel
     {
         LastResult = null;
         LastRunConfig = null;
+        ResultText = "";
     }
 
     public RunExportPayload BuildExportPayload(IEnumerable<ScatterPoint> predictions, DateTime? exportedAt = null)

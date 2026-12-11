@@ -33,6 +33,23 @@ public sealed class LogsViewModelTests
     }
 
     [TestMethod]
+    public void LogsViewModel_RaisesPropertyChangedForFilterProperties()
+    {
+        var vm = new LogsViewModel();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.ShowWarnErr = false;
+        vm.Filter = "needle";
+        vm.MinLogLevel = "Debug";
+        vm.ShowWarnErr = false; // no duplicate notification
+
+        CollectionAssert.AreEqual(
+            new[] { nameof(LogsViewModel.ShowWarnErr), nameof(LogsViewModel.Filter), nameof(LogsViewModel.MinLogLevel) },
+            changed);
+    }
+
+    [TestMethod]
     public void FlushLogs_RoutesLevelsAndPreservesOriginalFields()
     {
         var vm = new LogsViewModel();

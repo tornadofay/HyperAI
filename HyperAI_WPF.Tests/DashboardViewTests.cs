@@ -2,7 +2,11 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using HyperAI_WPF.Models;
+using HyperAI_WPF.Services;
+using HyperAI_WPF.ViewModels;
 using HyperAI_WPF.Views;
 
 namespace HyperAI_WPF.Tests;
@@ -113,6 +117,79 @@ public sealed class DashboardViewTests
         });
     }
 
+    [TestMethod]
+    public void Coordinator_ReportProgress_UpdatesBoundControlsWithoutClearingBindings()
+    {
+        RunOnSta(() =>
+        {
+            using var temporary = new TemporaryLocalAppData();
+            var window = new HyperAI_WPF.MainWindow();
+            try
+            {
+                window.Show();
+                var view = (DashboardView)(window.FindName("DashboardView") ?? throw new InvalidOperationException("DashboardView not found."));
+                var summary = (TextBlock)(window.FindName("TxtRunSummary") ?? throw new InvalidOperationException("TxtRunSummary not found."));
+                var coordinator = GetCoordinator(window);
+                var snapshot = new PredictionSnapshot(1, [new ScatterPoint(0, 0, Label: 0, Predicted: 0)]);
+
+                coordinator.ReportProgress(new ProgressInfo(
+                    Epoch: 1,
+                    TotalEpochs: 10,
+                    Batch: -1,
+                    TotalBatches: 5,
+                    Loss: 0.5f,
+                    TrainLoss: 0.6f,
+                    HasValidation: true,
+                    Snapshot: snapshot));
+
+                Assert.AreEqual(10.0, view.PrgEpochView.Maximum);
+                Assert.AreEqual(1.0, view.PrgEpochView.Value);
+                Assert.AreEqual(5.0, view.PrgBatchView.Maximum);
+                Assert.AreEqual(0.0, view.PrgBatchView.Value);
+                Assert.AreEqual(0.0, view.SldPredictionSnapshotView.Maximum);
+                Assert.AreEqual(0.0, view.SldPredictionSnapshotView.Value);
+                Assert.AreEqual("1/1", view.TxtSnapshotInfoView.Text);
+                StringAssert.StartsWith(summary.Text, "Run summary: Epoch 1/10");
+
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.PrgEpochView, RangeBase.ValueProperty));
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.PrgBatchView, RangeBase.ValueProperty));
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.SldPredictionSnapshotView, RangeBase.MaximumProperty));
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.TxtSnapshotInfoView, TextBlock.TextProperty));
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(summary, TextBlock.TextProperty));
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [TestMethod]
+    public void ShowLogsWithWarnings_UpdatesViewModelAndKeepsWarningCheckBoxBound()
+    {
+        RunOnSta(() =>
+        {
+            using var temporary = new TemporaryLocalAppData();
+            var window = new HyperAI_WPF.MainWindow();
+            try
+            {
+                window.Show();
+                var tabs = (TabControl)(window.FindName("MainTabs") ?? throw new InvalidOperationException("MainTabs not found."));
+                var logTab = (TabItem)(window.FindName("TabLogs") ?? throw new InvalidOperationException("TabLogs not found."));
+                var view = (LogsView)(window.FindName("LogsView") ?? throw new InvalidOperationException("LogsView not found."));
+                var logs = GetLogs(window);
+
+                tabs.SelectedItem = logTab;
+                logs.ShowWarnErr = false;
+                Assert.IsFalse(view.ChkLogWarnView.IsChecked);
+
+                ((ITrainingRunUi)window).ShowLogsWithWarnings();
+
+                Assert.IsTrue(logs.ShowWarnErr);
+                Assert.IsTrue(view.ChkLogWarnView.IsChecked);
+                Assert.IsNotNull(BindingOperations.GetBindingExpression(view.ChkLogWarnView, ToggleButton.IsCheckedProperty));
+            }
+            finally { window.Close(); }
+        });
+    }
+
     private static string FindNamedText(DependencyObject root, string text)
     {
         if (root is TextBlock block && block.Text == text) return block.Text;
@@ -132,6 +209,20 @@ public sealed class DashboardViewTests
         var field = typeof(HyperAI_WPF.MainWindow).GetField("_progressViewModel", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("_progressViewModel not found.");
         return (HyperAI_WPF.ViewModels.ProgressViewModel)(field.GetValue(window) ?? throw new InvalidOperationException("ProgressViewModel null."));
+    }
+
+    private static TrainingRunCoordinator GetCoordinator(HyperAI_WPF.MainWindow window)
+    {
+        var field = typeof(HyperAI_WPF.MainWindow).GetField("_runCoordinator", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("_runCoordinator not found.");
+        return (TrainingRunCoordinator)(field.GetValue(window) ?? throw new InvalidOperationException("Coordinator null."));
+    }
+
+    private static LogsViewModel GetLogs(HyperAI_WPF.MainWindow window)
+    {
+        var field = typeof(HyperAI_WPF.MainWindow).GetField("_logsViewModel", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("_logsViewModel not found.");
+        return (LogsViewModel)(field.GetValue(window) ?? throw new InvalidOperationException("LogsViewModel null."));
     }
 
     private sealed class TemporaryLocalAppData : IDisposable
