@@ -169,6 +169,40 @@ public sealed class NetworkViewModelTests
     }
 
     [TestMethod]
+    public void Selection_RefreshesLayerCommandStates()
+    {
+        var vm = new NetworkViewModel();
+        vm.Layers.Add(new LayerRow("Dense", 2, 4, "Relu", "He"));
+        vm.Layers.Add(new LayerRow("Dense", 4, 2, "Identity", "He"));
+
+        var changed = new List<string>();
+        vm.EditLayerCommand.CanExecuteChanged += (_, _) => changed.Add("edit");
+        vm.RemoveLayerCommand.CanExecuteChanged += (_, _) => changed.Add("remove");
+        vm.MoveUpCommand.CanExecuteChanged += (_, _) => changed.Add("up");
+        vm.MoveDownCommand.CanExecuteChanged += (_, _) => changed.Add("down");
+
+        Assert.IsFalse(vm.EditLayerCommand.CanExecute(null));
+        Assert.IsFalse(vm.RemoveLayerCommand.CanExecute(null));
+        Assert.IsFalse(vm.MoveUpCommand.CanExecute(null));
+        Assert.IsFalse(vm.MoveDownCommand.CanExecute(null));
+
+        vm.SelectedIndex = 0;
+
+        CollectionAssert.AreEquivalent(new[] { "edit", "remove", "up", "down" }, changed);
+        Assert.IsTrue(vm.EditLayerCommand.CanExecute(null));
+        Assert.IsTrue(vm.RemoveLayerCommand.CanExecute(null));
+        Assert.IsFalse(vm.MoveUpCommand.CanExecute(null)); // first layer
+        Assert.IsTrue(vm.MoveDownCommand.CanExecute(null));
+
+        vm.SelectedIndex = 1;
+
+        Assert.IsTrue(vm.EditLayerCommand.CanExecute(null));
+        Assert.IsTrue(vm.RemoveLayerCommand.CanExecute(null));
+        Assert.IsTrue(vm.MoveUpCommand.CanExecute(null));
+        Assert.IsFalse(vm.MoveDownCommand.CanExecute(null)); // last layer
+    }
+
+    [TestMethod]
     public void Move_ReordersAndSynchronizes_OrReturnsNullWhenInvalid()
     {
         var vm = new NetworkViewModel();

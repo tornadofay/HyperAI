@@ -30,7 +30,7 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
     public string PresetHint { get => _presetHint; private set { if (_presetHint == value) return; _presetHint = value; OnPropertyChanged(nameof(PresetHint)); } }
 
     private int _selectedIndex = -1;
-    public int SelectedIndex { get => _selectedIndex; set { if (_selectedIndex == value) return; _selectedIndex = value; OnPropertyChanged(nameof(SelectedIndex)); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
+    public int SelectedIndex { get => _selectedIndex; set { if (_selectedIndex == value) return; _selectedIndex = value; OnPropertyChanged(nameof(SelectedIndex)); RaiseLayerCommandStates(); } }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
@@ -50,13 +50,25 @@ public sealed class NetworkViewModel : INotifyPropertyChanged
 
     public NetworkViewModel()
     {
-        Layers.CollectionChanged += (_, _) => UpdateNetworkMap();
+        Layers.CollectionChanged += (_, _) =>
+        {
+            UpdateNetworkMap();
+            RaiseLayerCommandStates();
+        };
         AddLayerCommand = new RelayCommand(AddLayer);
         EditLayerCommand = new RelayCommand(EditSelectedLayer, () => SelectedIndex >= 0 && SelectedIndex < Layers.Count);
         RemoveLayerCommand = new RelayCommand(RemoveSelectedLayer, () => SelectedIndex >= 0 && SelectedIndex < Layers.Count);
         MoveUpCommand = new RelayCommand(() => MoveSelected(-1), () => SelectedIndex > 0);
         MoveDownCommand = new RelayCommand(() => MoveSelected(1), () => SelectedIndex >= 0 && SelectedIndex < Layers.Count - 1);
         ApplyPresetCommand = new RelayCommand(ApplySelectedPreset);
+    }
+
+    private void RaiseLayerCommandStates()
+    {
+        EditLayerCommand.RaiseCanExecuteChanged();
+        RemoveLayerCommand.RaiseCanExecuteChanged();
+        MoveUpCommand.RaiseCanExecuteChanged();
+        MoveDownCommand.RaiseCanExecuteChanged();
     }
 
     public LayerRow CreateAddTemplate()

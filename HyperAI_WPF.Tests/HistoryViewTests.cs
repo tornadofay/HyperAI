@@ -84,11 +84,13 @@ public sealed class HistoryViewTests
             var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
             System.IO.Directory.CreateDirectory(temporaryLocalAppData);
             Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryLocalAppData);
+            HyperAI_WPF.MainWindow? window = null;
             try
             {
                 var app = Application.Current ?? new Application();
                 _ = app;
-                var window = new HyperAI_WPF.MainWindow();
+                window = new HyperAI_WPF.MainWindow();
+                window.Show();
                 var historyField = typeof(HyperAI_WPF.MainWindow).GetField("_historyViewModel", BindingFlags.Instance | BindingFlags.NonPublic)
                     ?? throw new InvalidOperationException("_historyViewModel not found.");
                 var history = (HyperAI_WPF.ViewModels.HistoryViewModel)(historyField.GetValue(window) ?? throw new InvalidOperationException("HistoryViewModel null."));
@@ -96,19 +98,22 @@ public sealed class HistoryViewTests
                 history.AddHistoryRow(new RunHistoryRow { Dataset = "Spiral" });
                 Assert.AreEqual(1, history.History.Count);
 
+                var mainTabs = (TabControl)(window.FindName("MainTabs") ?? throw new InvalidOperationException("MainTabs not found."));
+                mainTabs.SelectedItem = mainTabs.Items.OfType<TabItem>().First(item => item.Header?.ToString() == "History");
+                window.UpdateLayout();
+
                 var view = window.FindName("HistoryView") as HistoryView
                     ?? throw new InvalidOperationException("HistoryView not found.");
-                view.DataContext = history; // ensure command targets the inspected VM
                 var clear = FindVisualLogicalChildren<Button>(view).Single(b => b.Content?.ToString() == "Clear History");
-                if (clear.Command?.CanExecute(clear.CommandParameter) == true)
-                    clear.Command.Execute(clear.CommandParameter);
-                else
-                    clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, clear));
+                Assert.IsNotNull(clear.Command, "Clear History should use a command.");
+                Assert.IsTrue(clear.Command.CanExecute(clear.CommandParameter));
+                clear.Command.Execute(clear.CommandParameter);
 
                 Assert.AreEqual(0, history.History.Count);
             }
             finally
             {
+                window?.Close();
                 Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
                 try { System.IO.Directory.Delete(temporaryLocalAppData, recursive: true); } catch { }
             }

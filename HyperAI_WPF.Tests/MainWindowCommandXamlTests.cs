@@ -105,6 +105,32 @@ public sealed class MainWindowCommandXamlTests
     }
 
     [TestMethod]
+    public void NetworkAndHistoryViews_UseCommandsWithoutClickFallbacks()
+    {
+        var files = new[]
+        {
+            new[] { "HyperAI_WPF", "Views", "NetworkView.xaml" },
+            new[] { "HyperAI_WPF", "Views", "HistoryView.xaml" }
+        };
+
+        foreach (var relativeParts in files)
+        {
+            var root = XDocument.Parse(ReadRepoFile(relativeParts)).Root
+                ?? throw new InvalidOperationException($"{relativeParts[^1]} has no root.");
+            var commandButtons = root.Descendants()
+                .Where(e => e.Name.LocalName == "Button" && e.Attribute("Command") != null)
+                .ToList();
+
+            Assert.IsTrue(commandButtons.Count > 0, $"{relativeParts[^1]} should use command-bound buttons.");
+            foreach (var button in commandButtons)
+            {
+                Assert.IsNull(button.Attribute("Click"),
+                    $"{relativeParts[^1]} must not wire Click on a command-bound button.");
+            }
+        }
+    }
+
+    [TestMethod]
     public void ChildViews_BindItemsSourcesSelectionsAndDetailsToViewModels()
     {
         RunOnSta(() =>

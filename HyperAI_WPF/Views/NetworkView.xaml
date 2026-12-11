@@ -17,8 +17,8 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <ComboBox x:Name="CmbNetworkPreset" Margin="0,0,10,6" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" SelectionChanged="NetworkPreset_Changed"/>
-                    <ui:Button Grid.Column="1" Content="Apply Preset" Appearance="Primary" Padding="12,6" Margin="0,0,0,6" Command="{Binding ApplyPresetCommand}" Click="ApplyNetworkPreset_Click"/>
+                    <ComboBox x:Name="CmbNetworkPreset" Margin="0,0,10,6" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"/>
+                    <ui:Button Grid.Column="1" Content="Apply Preset" Appearance="Primary" Padding="12,6" Margin="0,0,0,6" Command="{Binding ApplyPresetCommand}"/>
                     <TextBlock x:Name="TxtPresetHint" Grid.Row="1" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap"
                                Text="{Binding PresetHint, FallbackValue='Presets auto-adjust to the selected dataset (input/output/classes). Choose one to experiment quickly.', TargetNullValue='Presets auto-adjust to the selected dataset (input/output/classes). Choose one to experiment quickly.'}"/>
                 </Grid>
@@ -28,19 +28,19 @@
                     <TextBlock Text="Build your network by adding or editing layers. Dense layers auto-adjust sizes; BatchNorm features follow the previous output." TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,8"/>
 
                     <WrapPanel Margin="0,0,0,8">
-                        <ui:Button Content="Add Layer" Appearance="Primary" Margin="0,0,8,8" Command="{Binding AddLayerCommand}" Click="AddLayer_Click">
+                        <ui:Button Content="Add Layer" Appearance="Primary" Margin="0,0,8,8" Command="{Binding AddLayerCommand}">
                             <ui:Button.Icon><ui:SymbolIcon Symbol="Add24"/></ui:Button.Icon>
                         </ui:Button>
-                        <ui:Button Content="Edit Selected" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding EditLayerCommand}" Click="EditLayer_Click">
+                        <ui:Button Content="Edit Selected" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding EditLayerCommand}">
                             <ui:Button.Icon><ui:SymbolIcon Symbol="Edit24"/></ui:Button.Icon>
                         </ui:Button>
-                        <ui:Button Content="Remove" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding RemoveLayerCommand}" Click="RemoveLayer_Click">
+                        <ui:Button Content="Remove" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding RemoveLayerCommand}">
                             <ui:Button.Icon><ui:SymbolIcon Symbol="Delete24"/></ui:Button.Icon>
                         </ui:Button>
-                        <ui:Button Content="Move Up" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Padding="8,4" FontSize="12" Command="{Binding MoveUpCommand}" Click="MoveLayerUp_Click">
+                        <ui:Button Content="Move Up" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Padding="8,4" FontSize="12" Command="{Binding MoveUpCommand}">
                             <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowUp16" FontSize="12"/></ui:Button.Icon>
                         </ui:Button>
-                        <ui:Button Content="Move Down" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Padding="8,4" FontSize="12" Command="{Binding MoveDownCommand}" Click="MoveLayerDown_Click">
+                        <ui:Button Content="Move Down" Style="{DynamicResource SecondaryButton}" Margin="0,0,8,8" Padding="8,4" FontSize="12" Command="{Binding MoveDownCommand}">
                             <ui:Button.Icon><ui:SymbolIcon Symbol="ArrowDown16" FontSize="12"/></ui:Button.Icon>
                         </ui:Button>
                     </WrapPanel>
