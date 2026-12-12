@@ -265,11 +265,18 @@ public partial class MainWindow : Window, ITrainingRunUi
             TryAutoPreview();
             UpdateConfigValidation();
         }
+        else
+        {
+            // A drawn dataset is always two-class 2D, so match the network and loss to it.
+            _presets.ApplyRecommendedPreset(DrawnDatasetStore.DatasetName);
+            TryAutoPreview();
+            UpdateConfigValidation();
+        }
 
         SetStatus($"Custom dataset saved with {points.Count} points. " +
                   (alreadySelected
-                      ? "The preview was refreshed."
-                      : "Use the recommended preset to match the two-class network output."));
+                      ? "The preview was refreshed; keep your current network or re-apply a preset."
+                      : "A two-class network preset was applied and the preview refreshed."));
     }
 
     private void RestoreLatestTestWeights()
