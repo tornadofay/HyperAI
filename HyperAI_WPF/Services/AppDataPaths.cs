@@ -21,6 +21,7 @@ public static class AppDataPaths
 
     public static string HyperAIDirectory => Path.Combine(LocalAppData, "HyperAI");
     public static string UiSettingsFile => Path.Combine(HyperAIDirectory, "ui-settings.json");
+    public static string DrawnDatasetFile => Path.Combine(HyperAIDirectory, "drawn-dataset.csv");
 
     /// <summary>
     /// History lives next to the executable so it travels with portable builds.

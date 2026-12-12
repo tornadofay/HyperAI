@@ -15,7 +15,7 @@ public sealed class DatasetViewModelTests
             new[]
             {
                 "XOR", "Noisy XOR", "Spiral", "Circles", "Moons", "Gaussian Blobs", "Concentric Rings", "Checkerboard", "Pinwheel",
-                "Tiny Stripes (8x8, Conv2D)", "Tiny Squares (8x8, Conv2D)", "Custom (CSV)"
+                "Tiny Stripes (8x8, Conv2D)", "Tiny Squares (8x8, Conv2D)", "Custom (CSV)", "Custom (Drawn)"
             },
             vm.Datasets.ToList());
         CollectionAssert.AreEqual(new[] { "Easy", "Medium", "Hard" }, vm.Difficulties.ToList());
@@ -27,6 +27,18 @@ public sealed class DatasetViewModelTests
         Assert.AreEqual(0.2f, vm.ValidationSplit);
         Assert.AreEqual("", vm.CustomPath);
         Assert.IsFalse(vm.SuppressPreview);
+    }
+
+    [TestMethod]
+    public void DrawCustomDatasetCommand_InvokesRequestHandler()
+    {
+        var vm = new DatasetViewModel();
+        int calls = 0;
+        vm.DrawCustomDatasetRequested = () => calls++;
+
+        vm.DrawCustomDatasetCommand.Execute(null);
+
+        Assert.AreEqual(1, calls);
     }
 
     [TestMethod]

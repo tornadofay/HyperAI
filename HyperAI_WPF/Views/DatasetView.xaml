@@ -23,6 +23,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Dataset" VerticalAlignment="Center" Margin="0,0,8,8" FontWeight="SemiBold"/>
@@ -40,7 +41,7 @@
                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Random seed" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <controls:NumericBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralSeed, Mode=TwoWay, FallbackValue=42}" SmallChange="1" Minimum="0" Style="{DynamicResource AppNumberBox}" IsEnabled="{Binding SeedEnabled, FallbackValue=True}"/>
 
-                    <TextBlock Grid.Row="3" Text="Custom CSV split (val)" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <TextBlock Grid.Row="3" Text="Validation split" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <controls:NumericBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Value="{Binding ValidationSplit, Mode=TwoWay, FallbackValue=0.2}" SmallChange="0.05" Minimum="0.05" Maximum="0.95" Style="{DynamicResource AppNumberBox}" IsEnabled="{Binding ValidationSplitEnabled, FallbackValue=True}"/>
 
                     <TextBlock Grid.Row="4" Text="Custom CSV path" VerticalAlignment="Center" Margin="0,0,8,8"/>
@@ -49,8 +50,13 @@
                         <TextBox x:Name="TxtCustomPath" Text="{Binding CustomPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </DockPanel>
 
-                    <TextBlock Grid.Row="5" Grid.ColumnSpan="4" Foreground="Gray" TextWrapping="Wrap"
-                               Text="Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column."/>
+                    <TextBlock Grid.Row="5" Text="Custom drawn dataset" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ui:Button Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="3" Content="Draw Custom Dataset..."
+                               Style="{DynamicResource SecondaryButton}" HorizontalAlignment="Left" Padding="12,3" Margin="0,0,0,8"
+                               Command="{Binding DrawCustomDatasetCommand}"/>
+
+                    <TextBlock Grid.Row="6" Grid.ColumnSpan="4" Foreground="Gray" TextWrapping="Wrap"
+                               Text="Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column. Custom (Drawn) uses the saved points from the drawing window and two classes."/>
                 </Grid>
             </GroupBox>
 

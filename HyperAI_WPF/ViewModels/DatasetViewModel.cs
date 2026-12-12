@@ -20,11 +20,21 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         "Pinwheel",
         "Tiny Stripes (8x8, Conv2D)",
         "Tiny Squares (8x8, Conv2D)",
-        "Custom (CSV)"
+        "Custom (CSV)",
+        "Custom (Drawn)"
     ];
 
     public ObservableCollection<string> Datasets { get; } = new(BuiltInDatasets);
     public ObservableCollection<string> Difficulties { get; } = new(["Easy", "Medium", "Hard"]);
+
+    /// <summary>Raised by the view command; the window owns dialog creation.</summary>
+    public Action? DrawCustomDatasetRequested { get; set; }
+    public RelayCommand DrawCustomDatasetCommand { get; }
+
+    public DatasetViewModel()
+    {
+        DrawCustomDatasetCommand = new RelayCommand(() => DrawCustomDatasetRequested?.Invoke());
+    }
 
     string _selectedDataset = "Spiral";
     public string SelectedDataset { get => _selectedDataset; set { if (_selectedDataset == value) return; _selectedDataset = value; OnPropertyChanged(nameof(SelectedDataset)); } }

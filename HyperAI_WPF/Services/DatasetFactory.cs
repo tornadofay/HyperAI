@@ -28,6 +28,7 @@ public static class DatasetFactory
             "Tiny Stripes (8x8, Conv2D)" => BuildTinyStripes(ui),
             "Tiny Squares (8x8, Conv2D)" => BuildTinySquares(ui),
             "Custom (CSV)" => BuildCustom(ui),
+            "Custom (Drawn)" => BuildDrawn(ui),
             _ => BuildSpiral(ui)
         };
     }
@@ -39,6 +40,60 @@ public static class DatasetFactory
         var input = TensorFromArray(inputsArray);
         var target = TensorFromArray(targetsArray);
         return new DatasetBundle("XOR", "4 samples, 2 features, 1 output", input, target, input, target, IsBinaryXor: true);
+    }
+
+    private static DatasetBundle BuildDrawn(UiRunConfig ui)
+    {
+        var points = DrawnDatasetStore.Load();
+        if (points.Count < 2)
+            throw new InvalidOperationException("The drawn dataset is empty. Draw points of both classes, then save.");
+
+        int n = points.Count;
+        float split = ui.ValidationSplit <= 0f || ui.ValidationSplit >= 0.9f ? 0.2f : ui.ValidationSplit;
+        int validationCount = Math.Clamp((int)Math.Round(n * split), 1, n - 1);
+        int trainCount = n - validationCount;
+
+        var order = new int[n];
+        for (int i = 0; i < n; i++) order[i] = i;
+        var random = new Random(ui.SpiralSeed);
+        for (int i = n - 1; i > 0; i--)
+        {
+            int j = random.Next(i + 1);
+            (order[i], order[j]) = (order[j], order[i]);
+        }
+
+        var trainData = new float[trainCount, 2];
+        var trainLabels = new float[trainCount, 1];
+        var validationData = new float[validationCount, 2];
+        var validationLabels = new float[validationCount, 1];
+
+        for (int k = 0; k < n; k++)
+        {
+            var point = points[order[k]];
+            bool isTraining = k < trainCount;
+            int row = isTraining ? k : k - trainCount;
+            if (isTraining)
+            {
+                trainData[row, 0] = (float)point.X;
+                trainData[row, 1] = (float)point.Y;
+                trainLabels[row, 0] = point.Label;
+            }
+            else
+            {
+                validationData[row, 0] = (float)point.X;
+                validationData[row, 1] = (float)point.Y;
+                validationLabels[row, 0] = point.Label;
+            }
+        }
+
+        return new DatasetBundle(
+            DrawnDatasetStore.DatasetName,
+            $"drawn points={n}, classes=2, validation split={split:0.##}, seed={ui.SpiralSeed}",
+            TensorFromArray(trainData),
+            TensorFromArray(trainLabels),
+            TensorFromArray(validationData),
+            TensorFromArray(validationLabels),
+            IsBinaryXor: true);
     }
 
     private static DatasetBundle BuildSpiral(UiRunConfig ui)

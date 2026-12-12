@@ -1,3 +1,4 @@
+using System.IO;
 using HyperAI_WPF.Models;
 using HyperAI_WPF.Services;
 
@@ -194,6 +195,35 @@ public sealed class RunConfigValidatorTests
     }
 
     [TestMethod]
+    public void Validate_CustomDrawn_RequiresSavedPointsAndValidSplit()
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
+        var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        Directory.CreateDirectory(temp);
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", temp);
+        try
+        {
+            var ui = ValidDrawnConfig();
+            DrawnDatasetStore.Clear();
+
+            var emptyIssues = RunConfigValidator.Validate(ui);
+            AssertContains(emptyIssues, "The drawn dataset is empty. Open Draw Custom Dataset..., draw points of both classes, and save.");
+
+            DrawnDatasetStore.Save([new DrawnPoint(-0.5, 0.5, 0), new DrawnPoint(0.5, -0.5, 1)]);
+            Assert.AreEqual(0, RunConfigValidator.Validate(ui).Count);
+
+            ui.ValidationSplit = 0.95f;
+            AssertContains(RunConfigValidator.Validate(ui), "Custom drawn dataset validation split must be between 0 and 0.9.");
+        }
+        finally
+        {
+            DrawnDatasetStore.Clear();
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
+            try { Directory.Delete(temp, recursive: true); } catch { }
+        }
+    }
+
+    [TestMethod]
     public void Validate_InvalidDenseSizes_AreReportedPerLayer()
     {
         var ui = ValidSpiralConfig();
@@ -208,6 +238,22 @@ public sealed class RunConfigValidatorTests
         AssertContains(issues, "Layer 1 (Dense): input size must be > 0.");
         AssertContains(issues, "Layer 1 (Dense): output size must be > 0.");
     }
+
+    private static UiRunConfig ValidDrawnConfig() => new()
+    {
+        Dataset = DrawnDatasetStore.DatasetName,
+        ValidationSplit = 0.2f,
+        BatchSize = 32,
+        Epochs = 100,
+        LearningRate = 0.01f,
+        Optimizer = "Adam",
+        Loss = "BinaryCrossEntropy",
+        Layers =
+        [
+            new LayerRow("Dense", 2, 32, "Tanh", "Xavier"),
+            new LayerRow("Dense", 32, 1, "Sigmoid", "Xavier")
+        ]
+    };
 
     private static UiRunConfig ValidSpiralConfig() => new()
     {

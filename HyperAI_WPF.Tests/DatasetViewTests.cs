@@ -46,9 +46,10 @@ public sealed class DatasetViewTests
             CollectionAssert.Contains(texts, "Classes");
             CollectionAssert.Contains(texts, "Samples / class");
             CollectionAssert.Contains(texts, "Random seed");
-            CollectionAssert.Contains(texts, "Custom CSV split (val)");
+            CollectionAssert.Contains(texts, "Validation split");
             CollectionAssert.Contains(texts, "Custom CSV path");
-            CollectionAssert.Contains(texts, "Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column.");
+            CollectionAssert.Contains(texts, "Custom drawn dataset");
+            CollectionAssert.Contains(texts, "Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column. Custom (Drawn) uses the saved points from the drawing window and two classes.");
             CollectionAssert.Contains(texts, "Choose a dataset, then go to the Network tab to pick a preset (auto-adjusts to dataset inputs/outputs) and train from the top Run & Manage bar.");
         });
     }
@@ -58,20 +59,29 @@ public sealed class DatasetViewTests
     {
         RunOnSta(() =>
         {
-            var view = new DatasetView();
-            var buttons = FindLogicalChildren<Button>(view).ToList();
-            var browse = buttons.SingleOrDefault(b => b.Content?.ToString() == "Browse...");
+            var view = new DatasetView { DataContext = new HyperAI_WPF.ViewModels.DatasetViewModel() };
+            var window = new Window { Content = view, Width = 800, Height = 600 };
+            window.Show();
+            try
+            {
+                var buttons = FindLogicalChildren<Button>(view).ToList();
+                var browse = buttons.SingleOrDefault(b => b.Content?.ToString() == "Browse...");
 
-            Assert.IsNotNull(browse);
-            Assert.AreEqual(10.0, browse.Padding.Left);
-            Assert.AreEqual(10.0, browse.Padding.Right);
-            Assert.AreEqual(2.0, browse.Padding.Top);
-            Assert.AreEqual(2.0, browse.Padding.Bottom);
-            Assert.AreEqual(8.0, browse.Margin.Left);
-            Assert.IsNotNull(view.Content as ScrollViewer);
-            var groups = FindLogicalChildren<GroupBox>(view).Select(g => g.Header?.ToString()).ToList();
-            CollectionAssert.Contains(groups, "Dataset source");
-            CollectionAssert.Contains(groups, "Quick tip");
+                Assert.IsNotNull(browse);
+                Assert.AreEqual(10.0, browse.Padding.Left);
+                Assert.AreEqual(10.0, browse.Padding.Right);
+                Assert.AreEqual(2.0, browse.Padding.Top);
+                Assert.AreEqual(2.0, browse.Padding.Bottom);
+                Assert.AreEqual(8.0, browse.Margin.Left);
+                var draw = buttons.SingleOrDefault(b => b.Content?.ToString() == "Draw Custom Dataset...");
+                Assert.IsNotNull(draw);
+                Assert.IsNotNull(draw.Command, "The draw button should use the view model command.");
+                Assert.IsNotNull(view.Content as ScrollViewer);
+                var groups = FindLogicalChildren<GroupBox>(view).Select(g => g.Header?.ToString()).ToList();
+                CollectionAssert.Contains(groups, "Dataset source");
+                CollectionAssert.Contains(groups, "Quick tip");
+            }
+            finally { window.Close(); }
         });
     }
 

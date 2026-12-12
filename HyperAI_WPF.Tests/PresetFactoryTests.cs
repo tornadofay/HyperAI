@@ -19,7 +19,8 @@ public sealed class PresetFactoryTests
         "Pinwheel",
         "Tiny Stripes (8x8, Conv2D)",
         "Tiny Squares (8x8, Conv2D)",
-        "Custom (CSV)"
+        "Custom (CSV)",
+        "Custom (Drawn)"
     ];
 
     [TestMethod]
@@ -491,6 +492,22 @@ public sealed class PresetFactoryTests
         Assert.AreEqual(64, d.BatchSize);
         Assert.AreEqual(100, d.Epochs);
         Assert.AreEqual(0.01f, d.LearningRate);
+    }
+
+    [TestMethod]
+    public void CreateDatasetDefaults_CustomDrawn_UsesBinarySettingsAndValidationSplit()
+    {
+        var d = PresetFactory.CreateDatasetDefaults("Custom (Drawn)", currentClasses: 4, currentSamples: 100);
+
+        Assert.IsTrue(d.ValidationSplitEnabled);
+        Assert.IsTrue(d.SeedEnabled);
+        Assert.IsFalse(d.DifficultyEnabled);
+        Assert.IsFalse(d.SamplesEnabled);
+        Assert.IsFalse(d.ClassesEnabled);
+        Assert.AreEqual(2, d.SpiralClasses);
+        Assert.AreEqual("BinaryCrossEntropy", d.Loss);
+        Assert.AreEqual(32, d.BatchSize);
+        Assert.AreEqual(300, d.Epochs);
     }
 
     private static void AssertLayer(LayerRow layer, string type, int inputSize, int outputSize, string activation, string initializer)

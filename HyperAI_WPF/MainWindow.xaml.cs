@@ -95,6 +95,7 @@ public partial class MainWindow : Window, ITrainingRunUi
         _networkViewModel.GetDataset = () => _datasetViewModel.SelectedDataset;
         _networkViewModel.GetClassCount = () => _datasetViewModel.SpiralClasses;
         _networkViewModel.ConfigValidationRequested = UpdateConfigValidation;
+        _datasetViewModel.DrawCustomDatasetRequested = ShowDrawDatasetDialog;
         _presets.AttachNetworkPresetWorkflow(SetStatus);
         _trainingViewModel.StateChanged += OnRunStateChanged;
         _historyViewModel.LoadRequested += RestoreHistoryRun;
@@ -248,6 +249,27 @@ public partial class MainWindow : Window, ITrainingRunUi
         TryAutoPreview();
         _pendingInitialNetworkFile = _historyViewModel.ResolveNetworkPath(row);
         return true;
+    }
+
+    private void ShowDrawDatasetDialog()
+    {
+        var dialog = new DrawDatasetDialog { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        var points = DrawnDatasetStore.Load();
+        bool alreadySelected = _datasetViewModel.SelectedDataset == DrawnDatasetStore.DatasetName;
+        _datasetViewModel.SelectedDataset = DrawnDatasetStore.DatasetName;
+
+        if (alreadySelected)
+        {
+            TryAutoPreview();
+            UpdateConfigValidation();
+        }
+
+        SetStatus($"Custom dataset saved with {points.Count} points. " +
+                  (alreadySelected
+                      ? "The preview was refreshed."
+                      : "Use the recommended preset to match the two-class network output."));
     }
 
     private void RestoreLatestTestWeights()
