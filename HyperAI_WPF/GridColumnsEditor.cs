@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using HyperAI_WPF.Services;
 
 namespace HyperAI_WPF;
 
@@ -16,15 +17,7 @@ public sealed class GridColumnsEditor
         _settingsFilePath = settingsFilePath ?? DefaultUiSettingsFilePath;
     }
 
-    public static string DefaultUiSettingsFilePath
-    {
-        get
-        {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperAI");
-            Directory.CreateDirectory(dir);
-            return Path.Combine(dir, "ui-settings.json");
-        }
-    }
+    public static string DefaultUiSettingsFilePath => AppDataPaths.UiSettingsFile;
 
     public List<GridViewColumn> GetAllColumns(ListView list)
     {

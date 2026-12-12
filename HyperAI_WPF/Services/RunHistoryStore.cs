@@ -8,14 +8,7 @@ public static class RunHistoryStore
 {
     private const int MaxRows = 50;
 
-    public static string DefaultFilePath
-    {
-        get
-        {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperAI");
-            return Path.Combine(dir, "run-history.json");
-        }
-    }
+    public static string DefaultFilePath => AppDataPaths.RunHistoryFile;
 
     public static List<RunHistoryRow> Load(string? path = null)
     {

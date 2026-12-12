@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using HyperAI_WPF.Models;
+using HyperAI_WPF.Services;
 using HyperAI_WPF.Views;
 
 namespace HyperAI_WPF.Tests;
@@ -63,7 +64,7 @@ public sealed class HistoryViewTests
             var view = new HistoryView();
             var buttons = FindVisualLogicalChildren<Button>(view).ToList();
             var clear = buttons.SingleOrDefault(b => b.Content?.ToString() == "Clear History");
-            var hint = FindVisualLogicalChildren<TextBlock>(view).SingleOrDefault(t => t.Text == "Recent training runs (this session).");
+            var hint = FindVisualLogicalChildren<TextBlock>(view).SingleOrDefault(t => t.Text == "Recent training runs (saved automatically).");
 
             Assert.IsNotNull(clear);
             Assert.AreEqual(10.0, clear.Padding.Left);
@@ -72,6 +73,7 @@ public sealed class HistoryViewTests
             Assert.AreEqual(4.0, clear.Padding.Bottom);
             Assert.IsNotNull(hint);
             Assert.AreEqual(10.0, hint.Margin.Left);
+            Assert.AreEqual(RunHistoryStore.DefaultFilePath, hint.ToolTip?.ToString());
         });
     }
 
@@ -110,6 +112,54 @@ public sealed class HistoryViewTests
                 clear.Command.Execute(clear.CommandParameter);
 
                 Assert.AreEqual(0, history.History.Count);
+            }
+            finally
+            {
+                window?.Close();
+                Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
+                try { System.IO.Directory.Delete(temporaryLocalAppData, recursive: true); } catch { }
+            }
+        });
+    }
+
+    [TestMethod]
+    public void MainWindow_LoadsPersistedHistoryOnStartup()
+    {
+        RunOnSta(() =>
+        {
+            var temporaryLocalAppData = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
+            var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            System.IO.Directory.CreateDirectory(temporaryLocalAppData);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryLocalAppData);
+
+            HyperAI_WPF.MainWindow? window = null;
+            try
+            {
+                RunHistoryStore.Save(
+                [
+                    new RunHistoryRow { Time = "12:00:00", Dataset = "Spiral", Status = "Completed", Note = "persisted" }
+                ],
+                System.IO.Path.Combine(temporaryLocalAppData, "HyperAI", "run-history.json"));
+
+                var app = Application.Current ?? new Application();
+                _ = app;
+                window = new HyperAI_WPF.MainWindow();
+                window.Show();
+
+                var historyField = typeof(HyperAI_WPF.MainWindow).GetField("_historyViewModel", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?? throw new InvalidOperationException("_historyViewModel not found.");
+                var history = (HyperAI_WPF.ViewModels.HistoryViewModel)(historyField.GetValue(window) ?? throw new InvalidOperationException("HistoryViewModel null."));
+                Assert.AreEqual(1, history.History.Count);
+                Assert.AreEqual("Spiral", history.History[0].Dataset);
+                Assert.AreEqual("persisted", history.History[0].Note);
+
+                var mainTabs = (TabControl)(window.FindName("MainTabs") ?? throw new InvalidOperationException("MainTabs not found."));
+                mainTabs.SelectedItem = mainTabs.Items.OfType<TabItem>().First(item => item.Header?.ToString() == "History");
+                window.UpdateLayout();
+
+                var view = window.FindName("HistoryView") as HistoryView
+                    ?? throw new InvalidOperationException("HistoryView not found.");
+                Assert.AreEqual(1, view.GridHistoryView.Items.Count);
             }
             finally
             {

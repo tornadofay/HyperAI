@@ -11,47 +11,62 @@ public sealed class HistoryViewModelTests
     [TestMethod]
     public void AddHistoryRow_CreatesRowInsertsAtFrontAndUsesOriginalHistoryFields()
     {
-        var vm = new HistoryViewModel();
-        var ui = CreateUiConfig();
-        var existing = new RunHistoryRow { Dataset = "Older" };
-        vm.History.Add(existing);
+        var temp = CreateTempPath();
+        try
+        {
+            var vm = new HistoryViewModel(temp);
+            var ui = CreateUiConfig();
+            var existing = new RunHistoryRow { Dataset = "Older" };
+            vm.History.Add(existing);
 
-        vm.AddHistoryRow(ui, "Completed", valLoss: 0.123456f, accuracy: 0.987f, note: "note");
+            vm.AddHistoryRow(ui, "Completed", valLoss: 0.123456f, accuracy: 0.987f, note: "note");
 
-        Assert.AreEqual(2, vm.History.Count);
-        var row = vm.History[0];
-        Assert.AreEqual(ui.Dataset, row.Dataset);
-        Assert.AreEqual("Completed", row.Status);
-        Assert.AreEqual("0.123456", row.ValLoss);
-        Assert.AreEqual("98.70%", row.Accuracy);
-        Assert.AreEqual(ui.Epochs, row.Epochs);
-        Assert.AreEqual(ui.BatchSize, row.BatchSize);
-        Assert.AreEqual(ui.LearningRate.ToString(System.Globalization.CultureInfo.InvariantCulture), row.LearningRate);
-        Assert.AreEqual("note", row.Note);
-        Assert.AreEqual(existing, vm.History[1]);
+            Assert.AreEqual(2, vm.History.Count);
+            var row = vm.History[0];
+            Assert.AreEqual(ui.Dataset, row.Dataset);
+            Assert.AreEqual("Completed", row.Status);
+            Assert.AreEqual("0.123456", row.ValLoss);
+            Assert.AreEqual("98.70%", row.Accuracy);
+            Assert.AreEqual(ui.Epochs, row.Epochs);
+            Assert.AreEqual(ui.BatchSize, row.BatchSize);
+            Assert.AreEqual(ui.LearningRate.ToString(System.Globalization.CultureInfo.InvariantCulture), row.LearningRate);
+            Assert.AreEqual("note", row.Note);
+            Assert.AreEqual(existing, vm.History[1]);
+        }
+        finally { DeleteTemp(temp); }
     }
 
     [TestMethod]
     public void AddHistoryRow_NaNValuesUseDash()
     {
-        var vm = new HistoryViewModel();
+        var temp = CreateTempPath();
+        try
+        {
+            var vm = new HistoryViewModel(temp);
 
-        vm.AddHistoryRow(CreateUiConfig(), "Cancelled", float.NaN, float.NaN, "cancelled");
+            vm.AddHistoryRow(CreateUiConfig(), "Cancelled", float.NaN, float.NaN, "cancelled");
 
-        Assert.AreEqual("-", vm.History[0].ValLoss);
-        Assert.AreEqual("-", vm.History[0].Accuracy);
+            Assert.AreEqual("-", vm.History[0].ValLoss);
+            Assert.AreEqual("-", vm.History[0].Accuracy);
+        }
+        finally { DeleteTemp(temp); }
     }
 
     [TestMethod]
     public void AddHistoryRow_InsertsAtFrontAndCapsAtFiftyOldestRowsRemoved()
     {
-        var vm = new HistoryViewModel();
-        for (int i = 1; i <= HistoryViewModel.MaxRows + 10; i++)
-            vm.AddHistoryRow(new RunHistoryRow { Dataset = $"run {i}", Note = $"note {i}" });
+        var temp = CreateTempPath();
+        try
+        {
+            var vm = new HistoryViewModel(temp);
+            for (int i = 1; i <= HistoryViewModel.MaxRows + 10; i++)
+                vm.AddHistoryRow(new RunHistoryRow { Dataset = $"run {i}", Note = $"note {i}" });
 
-        Assert.AreEqual(HistoryViewModel.MaxRows, vm.History.Count);
-        Assert.AreEqual("run 60", vm.History[0].Dataset);
-        Assert.AreEqual("run 11", vm.History[^1].Dataset);
+            Assert.AreEqual(HistoryViewModel.MaxRows, vm.History.Count);
+            Assert.AreEqual("run 60", vm.History[0].Dataset);
+            Assert.AreEqual("run 11", vm.History[^1].Dataset);
+        }
+        finally { DeleteTemp(temp); }
     }
 
     [TestMethod]
