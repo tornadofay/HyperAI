@@ -37,6 +37,7 @@ public partial class MainWindow : Window, ITrainingRunUi
     private readonly TrainingRunCoordinator _runCoordinator;
     private readonly PresetApplicationService _presets;
     private readonly DatasetPreviewService _datasetPreview = new();
+    private string? _pendingInitialNetworkFile;
 
     public ObservableCollection<LayerRow> Layers => _networkViewModel.Layers;
     public ObservableCollection<LogRow> InfoLogs => _logsViewModel.InfoLogs;
@@ -93,6 +94,8 @@ public partial class MainWindow : Window, ITrainingRunUi
         _networkViewModel.ConfigValidationRequested = UpdateConfigValidation;
         _presets.AttachNetworkPresetWorkflow(SetStatus);
         _trainingViewModel.StateChanged += OnRunStateChanged;
+        _historyViewModel.LoadRequested += RestoreHistoryRun;
+        _historyViewModel.ContinueRequested += ContinueHistoryRun;
         _historyViewModel.LoadFromDisk();
         _gridColumnsEditor.Load(LogsView.GridLogsView, HistoryView.GridHistoryView);
 
@@ -184,7 +187,61 @@ public partial class MainWindow : Window, ITrainingRunUi
 
     private void DrawPredictionChart() => DashboardView.DrawPredictionChart();
 
-    private Task RunAsync() => _runCoordinator.RunAsync();
+    private Task RunAsync()
+    {
+        var initialNetworkFile = _pendingInitialNetworkFile;
+        _pendingInitialNetworkFile = null;
+        return _runCoordinator.RunAsync(initialNetworkFile);
+    }
+
+    private void RestoreHistoryRun(RunHistoryRow row)
+    {
+        try
+        {
+            if (!TryRestoreHistoryRun(row)) return;
+            var networkPath = _historyViewModel.ResolveNetworkPath(row);
+            SetStatus(networkPath == null
+                ? $"Restored settings from {row.Dataset}. This run has no saved weights."
+                : $"Restored {row.Dataset} network. Start Training to continue from its saved weights.");
+        }
+        catch (Exception ex)
+        {
+            ShowLogsWithWarnings();
+            _dialogs.ShowError(ex.Message, "Load run failed");
+        }
+    }
+
+    private async void ContinueHistoryRun(RunHistoryRow row)
+    {
+        try
+        {
+            if (!TryRestoreHistoryRun(row)) return;
+            await RunAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowLogsWithWarnings();
+            _dialogs.ShowError(ex.Message, "Continue training failed");
+        }
+    }
+
+    /// <summary>
+    /// Restores a history row's dataset, layer structure, and training settings and
+    /// points the next run at its saved weights.
+    /// </summary>
+    private bool TryRestoreHistoryRun(RunHistoryRow row)
+    {
+        if (row.Config == null)
+        {
+            _dialogs.ShowWarning("This run has no saved configuration to restore.", "History");
+            return false;
+        }
+
+        ApplyUiConfig(row.Config);
+        TryAutoPreview();
+        _pendingInitialNetworkFile = _historyViewModel.ResolveNetworkPath(row);
+        return true;
+    }
 
     void ITrainingRunUi.ShowLogsWithWarnings() => ShowLogsWithWarnings();
 
@@ -202,6 +259,7 @@ public partial class MainWindow : Window, ITrainingRunUi
 
     private void ResetDefaults()
     {
+        _pendingInitialNetworkFile = null;
         _presets.ResetToDefaults();
         UpdateConfigValidation();
         SetStatus("Defaults restored.");
@@ -315,6 +373,7 @@ public partial class MainWindow : Window, ITrainingRunUi
             var fileName = _dialogs.OpenFile("JSON config (*.json)|*.json|All files (*.*)|*.*");
             if (fileName == null) return;
             var cfg = _trainingConfigurationViewModel.LoadConfig(fileName);
+            _pendingInitialNetworkFile = null;
             ApplyUiConfig(cfg);
             SetStatus("Config loaded.");
         }

@@ -12,11 +12,14 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,8">
             <ui:Button Content="Clear History" Style="{DynamicResource SecondaryButton}" Padding="10,4" Command="{Binding ClearHistoryCommand}"/>
+            <ui:Button Content="Load Selected" Style="{DynamicResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0" Command="{Binding LoadSelectedCommand}"/>
+            <ui:Button Content="Continue Training" Style="{DynamicResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0" Command="{Binding ContinueTrainingCommand}"/>
             <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="Gray"
                        Text="Recent training runs (saved automatically)."
                        ToolTip="{x:Static services:RunHistoryStore.DefaultFilePath}"/>
         </DockPanel>
-        <ListView x:Name="GridHistory" Grid.Row="1" BorderThickness="1" BorderBrush="#D9DEE5" ItemsSource="{Binding History}">
+        <ListView x:Name="GridHistory" Grid.Row="1" BorderThickness="1" BorderBrush="#D9DEE5"
+                  ItemsSource="{Binding History}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="Time" DisplayMemberBinding="{Binding Time}" Width="140"/>

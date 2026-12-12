@@ -1,10 +1,13 @@
+using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using HyperAI_WPF.Models;
 using HyperAI_WPF.Services;
+using HyperAI_WPF.ViewModels;
 using HyperAI_WPF.Views;
 
 namespace HyperAI_WPF.Tests;
@@ -74,6 +77,44 @@ public sealed class HistoryViewTests
             Assert.IsNotNull(hint);
             Assert.AreEqual(10.0, hint.Margin.Left);
             Assert.AreEqual(RunHistoryStore.DefaultFilePath, hint.ToolTip?.ToString());
+        });
+    }
+
+    [TestMethod]
+    public void HistoryView_LoadAndContinueButtonsUseCommandsAndSelectionBinding()
+    {
+        RunOnSta(() =>
+        {
+            var temp = Path.Combine(Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            Window? window = null;
+            try
+            {
+                _ = Application.Current ?? new Application();
+                var view = new HistoryView { DataContext = new HistoryViewModel(Path.Combine(temp, "run-history.json")) };
+                window = new Window { Content = view, Width = 800, Height = 600 };
+                window.Show();
+                view.UpdateLayout();
+
+                var buttons = FindVisualLogicalChildren<Button>(view).ToList();
+                var load = buttons.SingleOrDefault(b => b.Content?.ToString() == "Load Selected");
+                var cont = buttons.SingleOrDefault(b => b.Content?.ToString() == "Continue Training");
+
+                Assert.IsNotNull(load);
+                Assert.IsNotNull(cont);
+                Assert.IsNotNull(load.Command, "Load Selected should use a command.");
+                Assert.IsNotNull(cont.Command, "Continue Training should use a command.");
+
+                var binding = BindingOperations.GetBinding(view.GridHistoryView, Selector.SelectedItemProperty);
+                Assert.IsNotNull(binding, "The history list should bind its selection.");
+                Assert.AreEqual("SelectedRow", binding.Path.Path);
+                Assert.AreEqual(BindingMode.TwoWay, binding.Mode);
+            }
+            finally
+            {
+                window?.Close();
+                try { Directory.Delete(temp, recursive: true); } catch { }
+            }
         });
     }
 

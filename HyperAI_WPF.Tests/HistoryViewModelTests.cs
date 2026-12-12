@@ -206,6 +206,85 @@ public sealed class HistoryViewModelTests
         finally { DeleteTemp(temp); }
     }
 
+    [TestMethod]
+    public void SelectedRow_EnablesLoadAndContinueOnlyWhenRestorable()
+    {
+        var temp = CreateTempPath();
+        try
+        {
+            var vm = new HistoryViewModel(temp);
+            Assert.IsFalse(vm.LoadSelectedCommand.CanExecute(null));
+            Assert.IsFalse(vm.ContinueTrainingCommand.CanExecute(null));
+
+            var withoutConfig = new RunHistoryRow { Dataset = "legacy" };
+            vm.History.Add(withoutConfig);
+            vm.SelectedRow = withoutConfig;
+            Assert.IsFalse(vm.LoadSelectedCommand.CanExecute(null), "Legacy rows without a config cannot be restored.");
+            Assert.IsFalse(vm.ContinueTrainingCommand.CanExecute(null));
+
+            var config = CreateUiConfig();
+            var networkPath = Path.Combine(Path.GetDirectoryName(temp)!, "networks", "run-1.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(networkPath)!);
+            File.WriteAllText(networkPath, "{}");
+            var restorable = new RunHistoryRow { Dataset = "Spiral", Config = config, NetworkFile = "networks/run-1.json" };
+            vm.History.Add(restorable);
+            vm.SelectedRow = restorable;
+
+            Assert.IsTrue(vm.LoadSelectedCommand.CanExecute(null));
+            Assert.IsTrue(vm.ContinueTrainingCommand.CanExecute(null));
+
+            File.Delete(networkPath);
+            Assert.IsTrue(vm.LoadSelectedCommand.CanExecute(null), "Structure can still be restored without weights.");
+            Assert.IsFalse(vm.ContinueTrainingCommand.CanExecute(null), "Continue requires saved weights.");
+        }
+        finally { DeleteTemp(temp); }
+    }
+
+    [TestMethod]
+    public void LoadSelected_RaisesRequestWithSelectedRow()
+    {
+        var temp = CreateTempPath();
+        try
+        {
+            var vm = new HistoryViewModel(temp);
+            var row = new RunHistoryRow { Dataset = "Spiral", Config = CreateUiConfig() };
+            vm.History.Add(row);
+            RunHistoryRow? requested = null;
+            vm.LoadRequested += r => requested = r;
+
+            Assert.IsFalse(vm.LoadSelectedCommand.CanExecute(null));
+            vm.SelectedRow = row;
+            vm.LoadSelectedCommand.Execute(null);
+
+            Assert.AreSame(row, requested);
+        }
+        finally { DeleteTemp(temp); }
+    }
+
+    [TestMethod]
+    public void ContinueSelected_RequiresSavedWeightsAndRaisesRequest()
+    {
+        var temp = CreateTempPath();
+        try
+        {
+            var vm = new HistoryViewModel(temp);
+            var networkPath = Path.Combine(Path.GetDirectoryName(temp)!, "networks", "run-2.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(networkPath)!);
+            File.WriteAllText(networkPath, "{}");
+            var row = new RunHistoryRow { Dataset = "Spiral", Config = CreateUiConfig(), NetworkFile = "networks/run-2.json" };
+            vm.History.Add(row);
+            RunHistoryRow? requested = null;
+            vm.ContinueRequested += r => requested = r;
+
+            vm.SelectedRow = row;
+            vm.ContinueTrainingCommand.Execute(null);
+
+            Assert.AreSame(row, requested);
+            Assert.AreEqual(Path.GetFullPath(networkPath), vm.ResolveNetworkPath(row));
+        }
+        finally { DeleteTemp(temp); }
+    }
+
     private static UiRunConfig CreateUiConfig() => new()
     {
         Dataset = "Spiral",
