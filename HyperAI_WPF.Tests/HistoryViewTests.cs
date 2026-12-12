@@ -90,7 +90,6 @@ public sealed class HistoryViewTests
             Window? window = null;
             try
             {
-                _ = Application.Current ?? new Application();
                 var view = new HistoryView { DataContext = new HistoryViewModel(Path.Combine(temp, "run-history.json")) };
                 window = new Window { Content = view, Width = 800, Height = 600 };
                 window.Show();
