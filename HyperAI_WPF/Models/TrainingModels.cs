@@ -39,6 +39,17 @@ public sealed class LogRow
 
 public sealed class UiRunConfig
 {
+    /// <summary>
+    /// Network weights to load before training starts. Runtime-only: saved configs
+    /// keep the dataset/network/training choices, not machine-specific weight paths.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? InitialNetworkFile { get; set; }
+
+    /// <summary>Where the trained weights are written. Runtime-only.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? SaveNetworkFile { get; set; }
+
     public string Dataset { get; set; } = "Spiral";
     public int SpiralSamples { get; set; } = 1000;
     public int SpiralClasses { get; set; } = 3;
@@ -99,5 +110,14 @@ public sealed class RunHistoryRow
     public int BatchSize { get; set; }
     public string LearningRate { get; set; } = "";
     public string Note { get; set; } = "";
+
+    /// <summary>Full dataset, layer structure, and training settings used by the run.</summary>
+    public UiRunConfig? Config { get; set; }
+
+    /// <summary>
+    /// Saved weights, relative to the history folder when possible. Null when the
+    /// run failed before producing a network.
+    /// </summary>
+    public string? NetworkFile { get; set; }
 }
 

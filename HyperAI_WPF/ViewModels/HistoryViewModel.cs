@@ -1,3 +1,4 @@
+using System.IO;
 using System.Collections.ObjectModel;
 using HyperAI_WPF.Models;
 using HyperAI_WPF.Services;
@@ -13,6 +14,19 @@ public sealed class HistoryViewModel
 
     public ObservableCollection<RunHistoryRow> History { get; } = [];
     public RelayCommand ClearHistoryCommand { get; }
+
+    /// <summary>Folder containing the history file and its saved network weights.</summary>
+    public string HistoryDirectory
+    {
+        get
+        {
+            var path = _storePath ?? RunHistoryStore.DefaultFilePath;
+            return Path.GetDirectoryName(path) ?? AppDataPaths.HistoryDirectory;
+        }
+    }
+
+    public string? ResolveNetworkPath(RunHistoryRow row)
+        => TrainedNetworkStore.Resolve(HistoryDirectory, row.NetworkFile);
 
     public HistoryViewModel(string? storePath = null)
     {

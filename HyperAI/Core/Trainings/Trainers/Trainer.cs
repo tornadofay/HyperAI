@@ -96,6 +96,12 @@ namespace HyperAI.Core.Trainings.Trainers
         public string CheckpointDirectory { get; set; } = "checkpoints";
         public int CheckpointInterval { get; set; } = 1; // Save every n epochs
 
+        /// <summary>
+        /// Keeps the weights already present in the network instead of re-initializing
+        /// them at the start of training. Used when continuing a saved network.
+        /// </summary>
+        public bool SkipWeightInitialization { get; set; } = false;
+
         // Events
         public event Action<int, int, T>? EpochCompleted;
         public event Action<int, int, T>? BatchCompleted;
@@ -147,8 +153,8 @@ namespace HyperAI.Core.Trainings.Trainers
                     BestValidationLoss = T.MaxValue;
                     _earlyStopTriggered = false;
 
-                    await Network.InitializeWeightsAsync(cancellationToken);
-                    
+                    if (!SkipWeightInitialization)
+                        await Network.InitializeWeightsAsync(cancellationToken);
                     for (int epoch = 0; epoch < Epochs; epoch++)
                     {
                         using (Logger.BeginScope("Epoch: {Epoch}", epoch + 1))

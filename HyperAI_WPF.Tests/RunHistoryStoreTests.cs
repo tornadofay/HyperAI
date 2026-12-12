@@ -43,6 +43,58 @@ public sealed class RunHistoryStoreTests
     }
 
     [TestMethod]
+    public void SaveThenLoad_RoundTripsConfigAndNetworkFile()
+    {
+        using var temp = new TempFile();
+        var config = new UiRunConfig
+        {
+            Dataset = "Circles",
+            Difficulty = "Hard",
+            Epochs = 42,
+            BatchSize = 16,
+            Layers =
+            [
+                new LayerRow("Dense", 2, 16, "Tanh", "He"),
+                new LayerRow("Dense", 16, 2, "Softmax", "He")
+            ]
+        };
+        var rows = new List<RunHistoryRow>
+        {
+            new() { Dataset = "Circles", Status = "Completed", Config = config, NetworkFile = "networks/run-1.json" }
+        };
+
+        RunHistoryStore.Save(rows, temp.Path);
+        var loaded = RunHistoryStore.Load(temp.Path);
+
+        Assert.AreEqual(1, loaded.Count);
+        Assert.IsNotNull(loaded[0].Config);
+        Assert.AreEqual("Circles", loaded[0].Config!.Dataset);
+        Assert.AreEqual("Hard", loaded[0].Config.Difficulty);
+        Assert.AreEqual(42, loaded[0].Config.Epochs);
+        Assert.AreEqual(2, loaded[0].Config.Layers.Count);
+        Assert.AreEqual(16, loaded[0].Config.Layers[0].OutputSize);
+        Assert.AreEqual("Tanh", loaded[0].Config.Layers[0].Activation);
+        Assert.AreEqual("networks/run-1.json", loaded[0].NetworkFile);
+    }
+
+    [TestMethod]
+    public void SaveThenLoad_RuntimeWeightPathsAreNotPersisted()
+    {
+        using var temp = new TempFile();
+        var config = new UiRunConfig
+        {
+            InitialNetworkFile = @"C:\secret\before.json",
+            SaveNetworkFile = @"C:\secret\after.json"
+        };
+
+        RunHistoryStore.Save([new RunHistoryRow { Dataset = "XOR", Config = config }], temp.Path);
+        var loaded = RunHistoryStore.Load(temp.Path);
+
+        Assert.IsNull(loaded[0].Config!.InitialNetworkFile);
+        Assert.IsNull(loaded[0].Config.SaveNetworkFile);
+    }
+
+    [TestMethod]
     public void Load_MissingFile_ReturnsEmptyList()
     {
         using var temp = new TempFile();

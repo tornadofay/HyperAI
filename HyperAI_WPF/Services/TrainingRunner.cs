@@ -8,6 +8,7 @@ using HyperMath.src.Core.Regularizations;
 using HyperMath.src.Core.Tensor;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.IO;
 using System.Text;
 
 namespace HyperAI_WPF.Services;
@@ -23,6 +24,13 @@ public sealed class TrainingRunner
         using var network = NetworkBuilderService.Build(loggerFactory, ui);
         var loss = NetworkBuilderService.BuildLoss(ui);
         var opt = NetworkBuilderService.BuildOptimizer(ui);
+
+        bool resumedFromWeights = false;
+        if (!string.IsNullOrWhiteSpace(ui.InitialNetworkFile) && File.Exists(ui.InitialNetworkFile))
+        {
+            await network.LoadAsync(ui.InitialNetworkFile, ct);
+            resumedFromWeights = true;
+        }
 
         IRegularization<float>? regularization = ui.Regularization switch
         {
@@ -47,6 +55,7 @@ public sealed class TrainingRunner
         trainer.EnableCheckpointing = ui.EnableCheckpointing;
         trainer.CheckpointDirectory = string.IsNullOrWhiteSpace(ui.CheckpointDirectory) ? "checkpoints" : ui.CheckpointDirectory;
         trainer.CheckpointInterval = Math.Max(1, ui.CheckpointInterval);
+        trainer.SkipWeightInitialization = resumedFromWeights;
 
         int totalBatches = (data.TrainData.Shape[0] + ui.BatchSize - 1) / ui.BatchSize;
         int completedEpochs = 0;
@@ -86,6 +95,8 @@ public sealed class TrainingRunner
         };
 
         await trainer.TrainAsync(data.TrainData, data.TrainLabels, data.ValData, data.ValLabels, ct);
+
+        await SaveWeightsAsync(network, ui.SaveNetworkFile);
 
         var predictions = await network.ForwardAsync(data.ValData);
         float valLoss = loss.ComputeLoss(predictions, data.ValLabels);
@@ -131,6 +142,22 @@ public sealed class TrainingRunner
         }
 
         return new RunResult(valLoss, acc, sb.ToString(), points, trainer.EarlyStopTriggered, completedEpochs, snapshots);
+    }
+
+    private static async Task SaveWeightsAsync(NeuralNetwork<float> network, string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        try
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+            await network.SaveAsync(path, CancellationToken.None);
+        }
+        catch
+        {
+            // Weight persistence is best-effort; completion reports still apply.
+        }
     }
 
     private static ServiceProvider BuildServiceProvider(UiLogSink sink, LogLevel minLogLevel)

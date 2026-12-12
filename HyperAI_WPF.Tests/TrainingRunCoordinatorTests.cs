@@ -54,10 +54,25 @@ public sealed class TrainingRunCoordinatorTests
         Assert.AreEqual(RunState.Completed, h.Training.State);
         Assert.AreEqual(1, h.History.History.Count);
         Assert.AreEqual("Completed", h.History.History[0].Status);
+        Assert.IsNotNull(h.History.History[0].Config, "History should record the full run config.");
+        Assert.AreEqual("Spiral", h.History.History[0].Config!.Dataset);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(h.Config.SaveNetworkFile), "A weight file path should be assigned to every run.");
+        StringAssert.EndsWith(h.Config.SaveNetworkFile!, ".json");
         Assert.AreEqual(1, h.Ui.RenderPredictionPointsCount);
         Assert.AreEqual(1, h.Ui.ClearPredictionChartCount);
         Assert.AreEqual(1, h.Ui.RefreshLogsCount);
         Assert.AreEqual(1, h.TrainCalls);
+    }
+
+    [TestMethod]
+    public async Task Run_WithInitialNetworkFile_PassesPathToRunner()
+    {
+        var h = CreateHarness(train: _ => Task.FromResult(CreateResult()));
+        h.Network.Add(new LayerRow("Dense", 2, 3, "Relu", "He"));
+
+        await h.Coordinator.RunAsync(@"C:\models\before.json");
+
+        Assert.AreEqual(@"C:\models\before.json", h.Config.InitialNetworkFile);
     }
 
     [TestMethod]

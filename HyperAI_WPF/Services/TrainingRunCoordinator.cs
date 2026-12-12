@@ -71,7 +71,7 @@ public sealed class TrainingRunCoordinator
         _train = train;
     }
 
-    public async Task RunAsync()
+    public async Task RunAsync(string? initialNetworkFile = null)
     {
         if (_network.Layers.Count == 0)
         {
@@ -80,6 +80,8 @@ public sealed class TrainingRunCoordinator
         }
 
         var ui = _captureConfig();
+        ui.InitialNetworkFile = initialNetworkFile;
+        ui.SaveNetworkFile = TrainedNetworkStore.CreateNewPath(_history.HistoryDirectory);
         var issues = _training.Validate(ui);
         if (issues.Count > 0)
         {
@@ -186,7 +188,10 @@ public sealed class TrainingRunCoordinator
     {
         _results.ResultText = report.ResultText;
         _main.RunSummaryText = report.RunSummary;
-        _history.AddHistoryRow(ui, report.HistoryStatus, report.HistoryValLoss, report.HistoryAccuracy, report.HistoryNote);
+        var row = TrainingViewModel.CreateHistoryRow(ui, report.HistoryStatus, report.HistoryValLoss, report.HistoryAccuracy, report.HistoryNote);
+        row.Config = ui;
+        row.NetworkFile = TrainedNetworkStore.ToStoredPath(_history.HistoryDirectory, ui.SaveNetworkFile);
+        _history.AddHistoryRow(row);
         _main.ConfigValidationText = report.ValidationMessage;
     }
 }
