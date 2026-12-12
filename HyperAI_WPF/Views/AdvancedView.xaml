@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:HyperAI_WPF.Controls"
              mc:Ignorable="d">
     <ScrollViewer Style="{DynamicResource FormScrollViewer}">
         <StackPanel Margin="10">
@@ -31,7 +32,7 @@
                     <TextBlock Grid.Row="1" Text="Checkpoint folder" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <TextBox x:Name="TxtCheckpointDirectory" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" Text="{Binding CheckpointDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, FallbackValue=checkpoints}"/>
                     <TextBlock Grid.Row="2" Text="Save every N epochs" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ui:NumberBox x:Name="TxtCheckpointInterval" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="{Binding CheckpointInterval, Mode=TwoWay, FallbackValue=10}" SmallChange="1" Minimum="1" Style="{DynamicResource AppNumberBox}"/>
+                    <controls:NumericBox x:Name="TxtCheckpointInterval" Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Value="{Binding CheckpointInterval, Mode=TwoWay, FallbackValue=10}" SmallChange="1" Minimum="1" Style="{DynamicResource AppNumberBox}"/>
                     <TextBlock Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="Gray" TextWrapping="Wrap" VerticalAlignment="Center" Text="Saves model checkpoints via Trainer/NeuralNetwork checkpoint API."/>
                 </Grid>
             </GroupBox>

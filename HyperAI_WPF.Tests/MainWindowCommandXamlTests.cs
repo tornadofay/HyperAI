@@ -98,7 +98,7 @@ public sealed class MainWindowCommandXamlTests
             Assert.IsNull(combo.Attribute("SelectionChanged"), "Layer editor combos should not wire SelectionChanged.");
         }
 
-        var numbers = dialog.Descendants().Where(e => e.Name.LocalName == "NumberBox").ToList();
+        var numbers = dialog.Descendants().Where(e => e.Name.LocalName is "NumberBox" or "NumericBox").ToList();
         Assert.AreEqual(4, numbers.Count);
         foreach (var number in numbers)
         {

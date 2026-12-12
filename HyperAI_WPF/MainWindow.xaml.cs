@@ -126,8 +126,7 @@ public partial class MainWindow : Window, ITrainingRunUi
                 or nameof(DatasetViewModel.SpiralSeed) or nameof(DatasetViewModel.ValidationSplit) or nameof(DatasetViewModel.CustomPath))
             {
                 if (_datasetViewModel.SuppressPreview) return;
-                if (e.PropertyName is nameof(DatasetViewModel.SpiralSamples) or nameof(DatasetViewModel.SpiralClasses)
-                    or nameof(DatasetViewModel.SpiralSeed)) TryAutoPreview();
+                TryAutoPreview();
                 UpdateConfigValidation();
             }
         };
