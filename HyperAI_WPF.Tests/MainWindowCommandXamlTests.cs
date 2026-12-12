@@ -85,6 +85,29 @@ public sealed class MainWindowCommandXamlTests
     }
 
     [TestMethod]
+    public void LayerEditorDialog_BindsSchemaAndSelectionsWithoutCodeBehindHandlers()
+    {
+        var dialog = XDocument.Parse(ReadRepoFile("HyperAI_WPF", "LayerEditorDialog.xaml"));
+
+        var combos = dialog.Descendants().Where(e => e.Name.LocalName == "ComboBox").ToList();
+        Assert.AreEqual(3, combos.Count);
+        foreach (var combo in combos)
+        {
+            Assert.IsNotNull(combo.Attribute("ItemsSource"), "Layer editor combos should bind ItemsSource.");
+            Assert.IsNotNull(combo.Attribute("SelectedItem"), "Layer editor combos should bind SelectedItem.");
+            Assert.IsNull(combo.Attribute("SelectionChanged"), "Layer editor combos should not wire SelectionChanged.");
+        }
+
+        var numbers = dialog.Descendants().Where(e => e.Name.LocalName == "NumberBox").ToList();
+        Assert.AreEqual(4, numbers.Count);
+        foreach (var number in numbers)
+        {
+            Assert.IsNotNull(number.Attribute("Value"), "Layer editor number boxes should bind Value.");
+            Assert.IsNull(number.Attribute("TextChanged"), "Layer editor number boxes should not wire TextChanged.");
+        }
+    }
+
+    [TestMethod]
     public void ChildViews_InheritMainWindowDataContextAndCommands()
     {
         RunOnSta(() =>
