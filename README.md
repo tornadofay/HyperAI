@@ -39,6 +39,8 @@ HyperAI is an educational neural network framework in C# (.NET), built on top of
 - Configurable network builder (add/edit/remove/reorder layers)
 - Training controls (optimizer, loss, LR, epochs, batch size, early stopping, scheduler, regularization, gradient clipping, checkpointing)
 - Live dashboard (loss charts, dataset/prediction view, logs, results, history)
+- Run history with saved network weights: reload a past run, continue training it, or evaluate it in the Test tab
+- Numeric-only inputs with live dataset previews
 
 ### Built-in datasets
 - XOR, Noisy XOR
@@ -47,6 +49,7 @@ HyperAI is an educational neural network framework in C# (.NET), built on top of
 - Concentric Rings, Checkerboard, Pinwheel
 - Tiny Stripes (8x8, Conv2D), Tiny Squares (8x8, Conv2D)
 - Custom CSV (classification)
+- Custom (Drawn): paint a two-class 2D dataset with the mouse and train on it
 
 ### Layers
 - Dense
