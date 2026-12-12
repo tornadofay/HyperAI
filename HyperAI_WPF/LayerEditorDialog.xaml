@@ -41,13 +41,13 @@
 
             <TextBlock x:Name="LblInputSize" Grid.Row="1" Text="Input size" VerticalAlignment="Center" Margin="0,0,8,10"
                        Visibility="{Binding ShowInput, Converter={StaticResource BoolToVisibility}}"/>
-            <ui:NumberBox x:Name="TxtInputSize" Grid.Row="1" Grid.Column="1" Margin="0,0,12,10" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact"
+            <ui:NumberBox x:Name="TxtInputSize" Grid.Row="1" Grid.Column="1" Margin="0,0,12,10" SmallChange="1" Minimum="1" Style="{DynamicResource AppNumberBox}"
                           Value="{Binding InputSize, Mode=TwoWay}"
                           Visibility="{Binding ShowInput, Converter={StaticResource BoolToVisibility}}"/>
 
             <TextBlock x:Name="LblOutputSize" Grid.Row="1" Grid.Column="2" Text="{Binding OutputLabel}" VerticalAlignment="Center" Margin="0,0,8,10"
                        Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVisibility}}"/>
-            <ui:NumberBox x:Name="TxtOutputSize" Grid.Row="1" Grid.Column="3" Margin="0,0,0,10" SmallChange="1" Minimum="1" SpinButtonPlacementMode="Compact"
+            <ui:NumberBox x:Name="TxtOutputSize" Grid.Row="1" Grid.Column="3" Margin="0,0,0,10" SmallChange="1" Minimum="1" Style="{DynamicResource AppNumberBox}"
                           Value="{Binding OutputSize, Mode=TwoWay}" IsReadOnly="{Binding IsOutputReadOnly}"
                           Visibility="{Binding ShowOutput, Converter={StaticResource BoolToVisibility}}"/>
 
@@ -59,13 +59,13 @@
 
             <TextBlock x:Name="LblParam1" Grid.Row="2" Grid.Column="2" Text="{Binding Param1Label}" VerticalAlignment="Center" Margin="0,0,8,10"
                        Visibility="{Binding ShowParam1, Converter={StaticResource BoolToVisibility}}"/>
-            <ui:NumberBox x:Name="TxtParam1" Grid.Row="2" Grid.Column="3" Margin="0,0,0,10" SmallChange="0.01" SpinButtonPlacementMode="Compact"
+            <ui:NumberBox x:Name="TxtParam1" Grid.Row="2" Grid.Column="3" Margin="0,0,0,10" SmallChange="0.01" Style="{DynamicResource AppNumberBox}"
                           Value="{Binding Param1, Mode=TwoWay}"
                           Visibility="{Binding ShowParam1, Converter={StaticResource BoolToVisibility}}"/>
 
             <TextBlock x:Name="LblParam2" Grid.Row="3" Grid.Column="2" Text="{Binding Param2Label}" VerticalAlignment="Center" Margin="0,0,8,10"
                        Visibility="{Binding ShowParam2, Converter={StaticResource BoolToVisibility}}"/>
-            <ui:NumberBox x:Name="TxtParam2" Grid.Row="3" Grid.Column="3" Margin="0,0,0,10" SmallChange="0.01" SpinButtonPlacementMode="Compact"
+            <ui:NumberBox x:Name="TxtParam2" Grid.Row="3" Grid.Column="3" Margin="0,0,0,10" SmallChange="0.01" Style="{DynamicResource AppNumberBox}"
                           Value="{Binding Param2, Mode=TwoWay}"
                           Visibility="{Binding ShowParam2, Converter={StaticResource BoolToVisibility}}"/>
 
