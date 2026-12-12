@@ -50,7 +50,7 @@ public sealed class LogsViewModel : INotifyPropertyChanged
     public ObservableCollection<LogRow> ErrorLogs { get; } = [];
     public ObservableCollection<LogRow> VisibleLogs { get; } = [];
 
-    public bool FlushLogs(LogFilterOptions options, out bool scrollToBottom, int maxPerFlush = MaxPerFlush)
+    public bool FlushLogs(out bool scrollToBottom, int maxPerFlush = MaxPerFlush)
     {
         scrollToBottom = false;
         int processed = 0;

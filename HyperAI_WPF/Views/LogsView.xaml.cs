@@ -49,7 +49,7 @@ public partial class LogsView : UserControl
 
     public void Refresh() => Vm?.RebuildVisibleLogs();
 
-    public void FlushFromSink() => Vm?.FlushLogs(Vm.CaptureFilterOptions(), out _);
+    public void FlushFromSink() => Vm?.FlushLogs(out _);
 
     public void Clear() => Vm?.ClearLogs();
 

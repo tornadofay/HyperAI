@@ -61,7 +61,7 @@ public sealed class LogsViewModelTests
         vm.Sink.Add(Entry(LogLevel.Error, "error message", "ErrorCat", "scope-e", timestamp.AddMilliseconds(4)));
         vm.Sink.Add(Entry(LogLevel.Critical, "critical message", "CriticalCat", "scope-f", timestamp.AddMilliseconds(5)));
 
-        var processed = vm.FlushLogs(LogFilterOptions.Defaults, out _, maxPerFlush: 100);
+        var processed = vm.FlushLogs(out _, maxPerFlush: 100);
 
         Assert.IsTrue(processed);
         Assert.AreEqual(1, vm.TraceLogs.Count);
@@ -83,14 +83,14 @@ public sealed class LogsViewModelTests
         var vm = new LogsViewModel();
         for (int i = 1; i <= 300; i++) vm.Sink.Add(Entry(LogLevel.Information, $"message {i}"));
 
-        var first = vm.FlushLogs(LogFilterOptions.Defaults, out _, maxPerFlush: LogsViewModel.MaxPerFlush);
-        var second = vm.FlushLogs(LogFilterOptions.Defaults, out _, maxPerFlush: LogsViewModel.MaxPerFlush);
+        var first = vm.FlushLogs(out _, maxPerFlush: LogsViewModel.MaxPerFlush);
+        var second = vm.FlushLogs(out _, maxPerFlush: LogsViewModel.MaxPerFlush);
 
         Assert.IsTrue(first);
         Assert.IsTrue(second);
         Assert.AreEqual(300, vm.InfoLogs.Count); // Capacity is 3000; maxPerFlush only limits each drain.
         // 300 total were drained across two calls; verify no entries remain.
-        Assert.IsFalse(vm.FlushLogs(LogFilterOptions.Defaults, out _, maxPerFlush: 1));
+        Assert.IsFalse(vm.FlushLogs(out _, maxPerFlush: 1));
     }
 
     [TestMethod]
@@ -98,7 +98,7 @@ public sealed class LogsViewModelTests
     {
         var vm = new LogsViewModel();
 
-        Assert.IsFalse(vm.FlushLogs(LogFilterOptions.Defaults, out _));
+        Assert.IsFalse(vm.FlushLogs(out _));
     }
 
     [TestMethod]
@@ -275,6 +275,6 @@ public sealed class LogsViewModelTests
 
     private static void Drain(LogsViewModel vm)
     {
-        while (vm.FlushLogs(LogFilterOptions.Defaults, out _, maxPerFlush: LogsViewModel.MaxPerFlush)) { }
+        while (vm.FlushLogs(out _, maxPerFlush: LogsViewModel.MaxPerFlush)) { }
     }
 }
