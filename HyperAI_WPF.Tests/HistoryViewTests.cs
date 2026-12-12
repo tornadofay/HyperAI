@@ -82,10 +82,12 @@ public sealed class HistoryViewTests
     {
         RunOnSta(() =>
         {
-            var temporaryLocalAppData = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
+            var temporaryData = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
             var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
-            System.IO.Directory.CreateDirectory(temporaryLocalAppData);
-            Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryLocalAppData);
+            var previousHistoryDir = Environment.GetEnvironmentVariable("HYPERAI_HISTORY_DIR");
+            System.IO.Directory.CreateDirectory(temporaryData);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryData);
+            Environment.SetEnvironmentVariable("HYPERAI_HISTORY_DIR", System.IO.Path.Combine(temporaryData, "history"));
             HyperAI_WPF.MainWindow? window = null;
             try
             {
@@ -117,7 +119,8 @@ public sealed class HistoryViewTests
             {
                 window?.Close();
                 Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
-                try { System.IO.Directory.Delete(temporaryLocalAppData, recursive: true); } catch { }
+                Environment.SetEnvironmentVariable("HYPERAI_HISTORY_DIR", previousHistoryDir);
+                try { System.IO.Directory.Delete(temporaryData, recursive: true); } catch { }
             }
         });
     }
@@ -127,10 +130,13 @@ public sealed class HistoryViewTests
     {
         RunOnSta(() =>
         {
-            var temporaryLocalAppData = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
+            var temporaryData = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HyperAI_WPF.Tests", Guid.NewGuid().ToString("N"));
             var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
-            System.IO.Directory.CreateDirectory(temporaryLocalAppData);
-            Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryLocalAppData);
+            var previousHistoryDir = Environment.GetEnvironmentVariable("HYPERAI_HISTORY_DIR");
+            var historyDirectory = System.IO.Path.Combine(temporaryData, "history");
+            System.IO.Directory.CreateDirectory(historyDirectory);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", temporaryData);
+            Environment.SetEnvironmentVariable("HYPERAI_HISTORY_DIR", historyDirectory);
 
             HyperAI_WPF.MainWindow? window = null;
             try
@@ -139,7 +145,7 @@ public sealed class HistoryViewTests
                 [
                     new RunHistoryRow { Time = "12:00:00", Dataset = "Spiral", Status = "Completed", Note = "persisted" }
                 ],
-                System.IO.Path.Combine(temporaryLocalAppData, "HyperAI", "run-history.json"));
+                System.IO.Path.Combine(historyDirectory, "run-history.json"));
 
                 var app = Application.Current ?? new Application();
                 _ = app;
@@ -165,7 +171,8 @@ public sealed class HistoryViewTests
             {
                 window?.Close();
                 Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
-                try { System.IO.Directory.Delete(temporaryLocalAppData, recursive: true); } catch { }
+                Environment.SetEnvironmentVariable("HYPERAI_HISTORY_DIR", previousHistoryDir);
+                try { System.IO.Directory.Delete(temporaryData, recursive: true); } catch { }
             }
         });
     }
