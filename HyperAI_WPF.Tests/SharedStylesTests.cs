@@ -23,7 +23,7 @@ public sealed class SharedStylesTests
             "FormScrollViewer",
             "SectionGroupBox",
             "ChartCard",
-            "CompactNumberBox",
+            "AppNumberBox",
             "SecondaryButton"
         ];
 
@@ -32,8 +32,16 @@ public sealed class SharedStylesTests
 
         // Regression guard: without BasedOn these styles replace the Wpf.Ui implicit style and its
         // template, which removes NumberBox spin buttons and Button icons/theme styling.
-        Assert.IsNotNull(((Style)dictionary["CompactNumberBox"]!).BasedOn);
+        Assert.IsNotNull(((Style)dictionary["AppNumberBox"]!).BasedOn);
         Assert.IsNotNull(((Style)dictionary["SecondaryButton"]!).BasedOn);
+
+        // Inline spinners stay inside the field; Compact opens a flyout that covers the value.
+        var numberBoxStyle = (Style)dictionary["AppNumberBox"]!;
+        var placement = numberBoxStyle.Setters
+            .OfType<Setter>()
+            .FirstOrDefault(s => s.Property == Wpf.Ui.Controls.NumberBox.SpinButtonPlacementModeProperty);
+        Assert.IsNotNull(placement, "AppNumberBox should set SpinButtonPlacementMode.");
+        Assert.AreEqual(Wpf.Ui.Controls.NumberBoxSpinButtonPlacementMode.Inline, placement.Value);
     }
 
     private static void EnsurePackSchemeRegistered()

@@ -31,16 +31,16 @@
                     <ComboBox x:Name="CmbDifficulty" Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" ItemsSource="{Binding Difficulties}" SelectedItem="{Binding Difficulty, Mode=TwoWay}" IsEnabled="{Binding DifficultyEnabled, FallbackValue=True}"/>
 
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="Classes" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ui:NumberBox x:Name="TxtSpiralClasses" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralClasses, Mode=TwoWay, FallbackValue=3}" SmallChange="1" Minimum="2" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding ClassesEnabled, FallbackValue=True}"/>
+                    <ui:NumberBox x:Name="TxtSpiralClasses" Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralClasses, Mode=TwoWay, FallbackValue=3}" SmallChange="1" Minimum="2" Style="{DynamicResource AppNumberBox}" IsEnabled="{Binding ClassesEnabled, FallbackValue=True}"/>
 
                     <TextBlock Grid.Row="2" Text="Samples / class" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ui:NumberBox x:Name="TxtSpiralSamples" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="{Binding SpiralSamples, Mode=TwoWay, FallbackValue=1000}" SmallChange="50" Minimum="10" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding SamplesEnabled, FallbackValue=True}"/>
+                    <ui:NumberBox x:Name="TxtSpiralSamples" Grid.Row="2" Grid.Column="1" Margin="0,0,12,8" Value="{Binding SpiralSamples, Mode=TwoWay, FallbackValue=1000}" SmallChange="50" Minimum="10" Style="{DynamicResource AppNumberBox}" IsEnabled="{Binding SamplesEnabled, FallbackValue=True}"/>
 
                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Random seed" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ui:NumberBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralSeed, Mode=TwoWay, FallbackValue=42}" SmallChange="1" Minimum="0" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding SeedEnabled, FallbackValue=True}"/>
+                    <ui:NumberBox x:Name="TxtSeed" Grid.Row="2" Grid.Column="3" Margin="0,0,0,8" Value="{Binding SpiralSeed, Mode=TwoWay, FallbackValue=42}" SmallChange="1" Minimum="0" Style="{DynamicResource AppNumberBox}" IsEnabled="{Binding SeedEnabled, FallbackValue=True}"/>
 
                     <TextBlock Grid.Row="3" Text="Custom CSV split (val)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-                    <ui:NumberBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Value="{Binding ValidationSplit, Mode=TwoWay, FallbackValue=0.2}" SmallChange="0.05" Minimum="0.05" Maximum="0.95" Style="{DynamicResource CompactNumberBox}" IsEnabled="{Binding ValidationSplitEnabled, FallbackValue=True}"/>
+                    <ui:NumberBox x:Name="TxtValidationSplit" Grid.Row="3" Grid.Column="1" Margin="0,0,12,8" Value="{Binding ValidationSplit, Mode=TwoWay, FallbackValue=0.2}" SmallChange="0.05" Minimum="0.05" Maximum="0.95" Style="{DynamicResource AppNumberBox}" IsEnabled="{Binding ValidationSplitEnabled, FallbackValue=True}"/>
 
                     <TextBlock Grid.Row="4" Text="Custom CSV path" VerticalAlignment="Center" Margin="0,0,8,8"/>
                     <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
