@@ -11,6 +11,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public LogsViewModel Logs { get; } = new();
     public HistoryViewModel History { get; } = new();
     public ResultsViewModel Results { get; } = new();
+    public TestViewModel Test { get; } = new();
     public TrainingConfigurationViewModel TrainingConfiguration { get; } = new();
 
     private string _configValidationText = "Ready.";

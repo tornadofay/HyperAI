@@ -3,6 +3,7 @@ using HyperAI.Core.NeuralNetworks;
 using HyperAI.Core.NeuralNetworks.Factory;
 using HyperAI.Core.Trainings.Evaluators;
 using HyperAI.Core.Trainings.Trainers;
+using HyperAI_WPF.Charts;
 using HyperAI_WPF.Models;
 using HyperAI_WPF.Services;
 using HyperAI_WPF.ViewModels;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window, ITrainingRunUi
     private readonly TrainingViewModel _trainingViewModel;
     private readonly ProgressViewModel _progressViewModel;
     private readonly ResultsViewModel _resultsViewModel;
+    private readonly TestViewModel _testViewModel;
     private readonly TrainingConfigurationViewModel _trainingConfigurationViewModel;
     private readonly TrainingRunCoordinator _runCoordinator;
     private readonly PresetApplicationService _presets;
@@ -68,6 +70,7 @@ public partial class MainWindow : Window, ITrainingRunUi
         _trainingViewModel = _viewModel.Training;
         _progressViewModel = _viewModel.Progress;
         _resultsViewModel = _viewModel.Results;
+        _testViewModel = _viewModel.Test;
         _trainingConfigurationViewModel = _viewModel.TrainingConfiguration;
         _presets = new PresetApplicationService(
             _networkViewModel,
@@ -96,7 +99,11 @@ public partial class MainWindow : Window, ITrainingRunUi
         _trainingViewModel.StateChanged += OnRunStateChanged;
         _historyViewModel.LoadRequested += RestoreHistoryRun;
         _historyViewModel.ContinueRequested += ContinueHistoryRun;
+        _testViewModel.BrowseWeightsRequested = BrowseWeights;
+        _testViewModel.UseSelectedHistoryRequested = UseSelectedHistoryWeights;
+        _testViewModel.EvaluateRequested = EvaluateNetworkAsync;
         _historyViewModel.LoadFromDisk();
+        RestoreLatestTestWeights();
         _gridColumnsEditor.Load(LogsView.GridLogsView, HistoryView.GridHistoryView);
 
         WireConfigViewModelEvents();
@@ -241,6 +248,64 @@ public partial class MainWindow : Window, ITrainingRunUi
         TryAutoPreview();
         _pendingInitialNetworkFile = _historyViewModel.ResolveNetworkPath(row);
         return true;
+    }
+
+    private void RestoreLatestTestWeights()
+    {
+        foreach (var row in _historyViewModel.History)
+        {
+            var path = _historyViewModel.ResolveNetworkPath(row);
+            if (path == null) continue;
+            _testViewModel.NetworkFile = path;
+            return;
+        }
+    }
+
+    private string? BrowseWeights()
+        => _dialogs.OpenFile("Saved network (*.json)|*.json|All files (*.*)|*.*");
+
+    private string? UseSelectedHistoryWeights()
+    {
+        var row = _historyViewModel.SelectedRow;
+        if (row == null)
+        {
+            _dialogs.ShowWarning("Select a run in the History tab first.", "Test");
+            return null;
+        }
+
+        var path = _historyViewModel.ResolveNetworkPath(row);
+        if (path == null)
+        {
+            _dialogs.ShowWarning("That run has no saved weights.", "Test");
+            return null;
+        }
+        return path;
+    }
+
+    private async Task EvaluateNetworkAsync()
+    {
+        var networkFile = _testViewModel.NetworkFile.Trim();
+        if (!File.Exists(networkFile))
+        {
+            _dialogs.ShowWarning("Choose a saved network weights file first.", "Test");
+            return;
+        }
+
+        try
+        {
+            var result = await NetworkEvaluationService.EvaluateAsync(CaptureUiConfig(), networkFile);
+            _testViewModel.SetResult(result);
+            MainTabs.SelectedItem = TabTest;
+            TestView.UpdateLayout();
+            ChartRenderer.DrawScatter(TestView.PlotTestView, "", result.Predictions, showLegend: false);
+            SetStatus($"Test complete: {result.Accuracy:P2} accuracy on {result.DatasetName}.");
+        }
+        catch (Exception ex)
+        {
+            _testViewModel.SetStatus("Evaluation failed: " + ex.Message);
+            ShowLogsWithWarnings();
+            _dialogs.ShowError(ex.Message, "Test network failed");
+        }
     }
 
     void ITrainingRunUi.ShowLogsWithWarnings() => ShowLogsWithWarnings();

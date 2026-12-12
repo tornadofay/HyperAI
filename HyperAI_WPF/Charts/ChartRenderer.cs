@@ -1,4 +1,5 @@
 ﻿using ScottPlot;
+using HyperAI_WPF.Models;
 
 namespace HyperAI_WPF.Charts;
 
@@ -34,6 +35,9 @@ public static class ChartRenderer
         plot.Plot.Axes.AutoScale();
         plot.Refresh();
     }
+
+    public static void DrawScatter(ScottPlot.WPF.WpfPlot? plot, string title, IReadOnlyList<ScatterPoint>? points, bool showLegend = true, bool smallLegend = false)
+        => DrawScatter(plot, title, points?.Select(p => (p.X, p.Y, p.Label)).ToList(), showLegend, smallLegend);
 
     public static void DrawScatter(ScottPlot.WPF.WpfPlot? plot, string title, IReadOnlyList<(double x, double y, int label)>? points, bool showLegend = true, bool smallLegend = false)
     {

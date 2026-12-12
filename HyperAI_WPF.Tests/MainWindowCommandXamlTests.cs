@@ -202,6 +202,7 @@ public sealed class MainWindowCommandXamlTests
                 var logs = (LogsView)(window.FindName("LogsView") ?? throw new AssertFailedException("Missing LogsView."));
                 var results = (ResultsView)(window.FindName("ResultsView") ?? throw new AssertFailedException("Missing ResultsView."));
                 var history = (HistoryView)(window.FindName("HistoryView") ?? throw new AssertFailedException("Missing HistoryView."));
+                var test = (TestView)(window.FindName("TestView") ?? throw new AssertFailedException("Missing TestView."));
 
                 SelectTab(configTabs, "Network");
                 window.UpdateLayout();
@@ -228,6 +229,14 @@ public sealed class MainWindowCommandXamlTests
                 SelectTab(mainTabs, "History");
                 window.UpdateLayout();
                 Assert.AreSame(vm.History.History, history.GridHistoryView.ItemsSource);
+
+                SelectTab(mainTabs, "Test");
+                window.UpdateLayout();
+                vm.Test.NetworkFile = Path.Combine(temp, "weights.json");
+                Assert.AreEqual(vm.Test.NetworkFile, test.TxtNetworkFileView.Text);
+                Assert.AreSame(vm.Test.EvaluateCommand, test.BtnEvaluateView.Command);
+                vm.Test.SetStatus("test status");
+                Assert.AreEqual("test status", test.TxtTestStatusView.Text);
             }
             finally
             {

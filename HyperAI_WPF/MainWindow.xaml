@@ -78,6 +78,9 @@
                 <TabItem Header="Results">
                     <views:ResultsView x:Name="ResultsView" DataContext="{Binding Results}"/>
                 </TabItem>
+                <TabItem x:Name="TabTest" Header="Test">
+                    <views:TestView x:Name="TestView" DataContext="{Binding Test}"/>
+                </TabItem>
                 <TabItem Header="History">
                     <views:HistoryView x:Name="HistoryView" DataContext="{Binding History}"/>
                 </TabItem>

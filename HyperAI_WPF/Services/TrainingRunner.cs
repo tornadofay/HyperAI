@@ -74,18 +74,7 @@ public sealed class TrainingRunner
                 try
                 {
                     var pred = network.ForwardAsync(data.ValData).GetAwaiter().GetResult();
-                    var pts = new System.Collections.Generic.List<ScatterPoint>();
-                    int n = data.ValData.Shape[0];
-                    int maxPoints = Math.Min(n, 1000);
-                    int step = Math.Max(1, n / maxPoints);
-                    for (int i = 0; i < n; i += step)
-                    {
-                        double x = Convert.ToDouble(data.ValData[i, 0]);
-                        double y = data.ValData.Shape[1] > 1 ? Convert.ToDouble(data.ValData[i, 1]) : 0.0;
-                        int label = data.IsBinaryXor ? (data.ValLabels[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(data.ValLabels, i);
-                        int p = data.IsBinaryXor ? (pred[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(pred, i);
-                        pts.Add(new ScatterPoint(x, y, label, p));
-                    }
+                    var pts = PredictionMetrics.BuildScatterPoints(data.ValData, data.ValLabels, pred, data.IsBinaryXor, 1000);
                     snap = new PredictionSnapshot(m.Epoch, pts);
                     snapshots.Add(snap);
                 }
@@ -100,7 +89,7 @@ public sealed class TrainingRunner
 
         var predictions = await network.ForwardAsync(data.ValData);
         float valLoss = loss.ComputeLoss(predictions, data.ValLabels);
-        float acc = data.IsBinaryXor ? ComputeBinaryAccuracy(predictions, data.ValLabels) : ComputeClassAccuracy(predictions, data.ValLabels);
+        float acc = PredictionMetrics.ComputeAccuracy(predictions, data.ValLabels, data.IsBinaryXor);
 
         var sb = new StringBuilder();
         sb.AppendLine($"Dataset: {data.Name}");
@@ -125,21 +114,7 @@ public sealed class TrainingRunner
         }
         sb.AppendLine(network.GetNetworkSummary());
 
-        var points = new System.Collections.Generic.List<ScatterPoint>();
-        if (data.ValData.Rank == 2)
-        {
-            int n = data.ValData.Shape[0];
-            int maxPoints = Math.Min(n, 2000);
-            int step = Math.Max(1, n / maxPoints);
-            for (int i = 0; i < n; i += step)
-            {
-                double x = Convert.ToDouble(data.ValData[i, 0]);
-                double y = data.ValData.Shape[1] > 1 ? Convert.ToDouble(data.ValData[i, 1]) : 0.0;
-                int label = data.IsBinaryXor ? (data.ValLabels[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(data.ValLabels, i);
-                int pred = data.IsBinaryXor ? (predictions[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(predictions, i);
-                points.Add(new ScatterPoint(x, y, label, pred));
-            }
-        }
+        var points = PredictionMetrics.BuildScatterPoints(data.ValData, data.ValLabels, predictions, data.IsBinaryXor);
 
         return new RunResult(valLoss, acc, sb.ToString(), points, trainer.EarlyStopTriggered, completedEpochs, snapshots);
     }
@@ -169,33 +144,6 @@ public sealed class TrainingRunner
             builder.AddProvider(new UiLoggerProvider(sink));
         });
         return services.BuildServiceProvider();
-    }
-
-    private static float ComputeBinaryAccuracy(Tensor<float> preds, Tensor<float> target)
-    {
-        int correct = 0;
-        for (int i = 0; i < preds.Shape[0]; i++)
-        {
-            int pred = preds[i, 0] >= 0.5f ? 1 : 0;
-            int actual = target[i, 0] >= 0.5f ? 1 : 0;
-            if (pred == actual) correct++;
-        }
-        return preds.Shape[0] == 0 ? 0 : (float)correct / preds.Shape[0];
-    }
-
-    private static float ComputeClassAccuracy(Tensor<float> predictions, Tensor<float> labels)
-    {
-        int correct = 0;
-        for (int i = 0; i < labels.Shape[0]; i++)
-            if (ArgMaxRow(predictions, i) == ArgMaxRow(labels, i)) correct++;
-        return labels.Shape[0] == 0 ? 0 : (float)correct / labels.Shape[0];
-    }
-
-    private static int ArgMaxRow(Tensor<float> t, int row)
-    {
-        int best = 0; float bestV = t[row, 0];
-        for (int j = 1; j < t.Shape[1]; j++) { float v = t[row, j]; if (v > bestV) { bestV = v; best = j; } }
-        return best;
     }
 }
 

@@ -1,0 +1,62 @@
+<UserControl x:Class="HyperAI_WPF.Views.TestView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+             mc:Ignorable="d">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <GroupBox Header="Saved network" Style="{DynamicResource SectionGroupBox}">
+            <Grid Margin="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Weights file" VerticalAlignment="Center"/>
+                <TextBox x:Name="TxtNetworkFile" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8"
+                         Text="{Binding NetworkFile, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <ui:Button Content="Browse..." Grid.Row="1" Grid.Column="1" Style="{DynamicResource SecondaryButton}"
+                           HorizontalAlignment="Left" Padding="12,3" Command="{Binding BrowseWeightsCommand}"/>
+                <ui:Button Content="Use Selected History Run" Grid.Row="1" Grid.Column="2" Style="{DynamicResource SecondaryButton}"
+                           Margin="8,0,0,0" Padding="12,3" Command="{Binding UseSelectedHistoryCommand}"/>
+            </Grid>
+        </GroupBox>
+
+        <GroupBox Grid.Row="1" Header="Evaluate" Style="{DynamicResource SectionGroupBox}" Margin="0,8,0,0">
+            <StackPanel Margin="10">
+                <WrapPanel>
+                    <ui:Button x:Name="BtnEvaluate" Content="Evaluate Current Dataset" Appearance="Primary"
+                               Padding="14,6" Command="{Binding EvaluateCommand}"/>
+                    <TextBlock x:Name="TxtTestStatus" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="{Binding StatusText}"/>
+                </WrapPanel>
+                <TextBlock Margin="0,8,0,0" Foreground="Gray" TextWrapping="Wrap"
+                           Text="Uses the dataset currently selected on the Dataset tab. Change the dataset there and evaluate again to compare networks on different data."/>
+            </StackPanel>
+        </GroupBox>
+
+        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="TxtTestResult" Text="{Binding ResultText}" FontFamily="Consolas" TextWrapping="Wrap"/>
+            <sp:WpfPlot x:Name="PlotTest" Grid.Row="1" Margin="0,6,0,0"/>
+        </Grid>
+    </Grid>
+</UserControl>
