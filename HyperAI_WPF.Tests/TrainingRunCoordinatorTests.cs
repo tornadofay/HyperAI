@@ -58,6 +58,8 @@ public sealed class TrainingRunCoordinatorTests
         Assert.AreEqual("Spiral", h.History.History[0].Config!.Dataset);
         Assert.IsFalse(string.IsNullOrWhiteSpace(h.Config.SaveNetworkFile), "A weight file path should be assigned to every run.");
         StringAssert.EndsWith(h.Config.SaveNetworkFile!, ".json");
+        Assert.AreEqual(h.Config.SaveNetworkFile, h.Coordinator.LastSavedNetworkFile,
+            "Completed runs expose their saved weights for Continue Training.");
         Assert.AreEqual(1, h.Ui.RenderPredictionPointsCount);
         Assert.AreEqual(1, h.Ui.ClearPredictionChartCount);
         Assert.AreEqual(1, h.Ui.RefreshLogsCount);
@@ -90,6 +92,7 @@ public sealed class TrainingRunCoordinatorTests
         Assert.AreEqual(1, h.History.History.Count);
         Assert.AreEqual("Cancelled", h.History.History[0].Status);
         Assert.AreEqual(0, h.Ui.ShowLogsWithWarningsCount);
+        Assert.IsNull(h.Coordinator.LastSavedNetworkFile, "Cancelled runs save no weights to continue from.");
     }
 
     [TestMethod]
@@ -144,6 +147,7 @@ public sealed class TrainingRunCoordinatorTests
         Func<CancellationToken, Task<RunResult>>? train = null)
     {
         var main = new MainWindowViewModel(
+            () => Task.CompletedTask,
             () => Task.CompletedTask,
             () => { },
             () => { },

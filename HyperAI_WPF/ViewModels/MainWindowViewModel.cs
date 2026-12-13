@@ -26,7 +26,22 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private string _statusText = "Ready";
     public string StatusText { get => _statusText; set { if (_statusText == value) return; _statusText = value; OnPropertyChanged(nameof(StatusText)); } }
 
+    private bool _hasTrainedNetwork;
+    /// <summary>True when saved weights exist for the network in the current session.</summary>
+    public bool HasTrainedNetwork
+    {
+        get => _hasTrainedNetwork;
+        set
+        {
+            if (_hasTrainedNetwork == value) return;
+            _hasTrainedNetwork = value;
+            OnPropertyChanged(nameof(HasTrainedNetwork));
+            ContinueTrainingCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     public AsyncRelayCommand RunCommand { get; }
+    public AsyncRelayCommand ContinueTrainingCommand { get; }
     public RelayCommand StopCommand { get; }
     public RelayCommand ResetDefaultsCommand { get; }
     public RelayCommand ClearChartCommand { get; }
@@ -40,6 +55,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
     public MainWindowViewModel(
         Func<Task> run,
+        Func<Task> continueTraining,
         Action stop,
         Action resetDefaults,
         Action clearChart,
@@ -49,6 +65,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         Action exportResult)
     {
         RunCommand = new AsyncRelayCommand(run, () => Training.CanRun);
+        ContinueTrainingCommand = new AsyncRelayCommand(continueTraining, () => HasTrainedNetwork && Training.CanRun);
         StopCommand = new RelayCommand(stop, () => Training.CanStop);
         ResetDefaultsCommand = new RelayCommand(resetDefaults);
         ClearChartCommand = new RelayCommand(clearChart);
@@ -61,6 +78,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public void RaiseCommandStatesChanged()
     {
         RunCommand.RaiseCanExecuteChanged();
+        ContinueTrainingCommand.RaiseCanExecuteChanged();
         StopCommand.RaiseCanExecuteChanged();
         ExportResultCommand.RaiseCanExecuteChanged();
     }

@@ -12,6 +12,9 @@
         Icon="Assets/app.ico"
         Background="{DynamicResource ApplicationBackgroundBrush}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    </Window.Resources>
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="640" MinWidth="560"/>
@@ -30,6 +33,9 @@
                 <StackPanel>
                     <WrapPanel VerticalAlignment="Center">
                         <ui:Button x:Name="BtnRun" Content="Start Training" Appearance="Primary" MinWidth="130" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding RunCommand}"/>
+                        <ui:Button x:Name="BtnContinue" Content="Continue Training" Style="{DynamicResource SecondaryButton}" MinWidth="130" Height="36" Margin="0,0,8,8" Padding="14,6"
+                                   Command="{Binding ContinueTrainingCommand}"
+                                   Visibility="{Binding HasTrainedNetwork, Converter={StaticResource BoolToVisibility}}"/>
                         <ui:Button x:Name="BtnStop" Content="Stop" Style="{DynamicResource SecondaryButton}" MinWidth="84" Height="36" Margin="0,0,16,8" Padding="14,6" Command="{Binding StopCommand}"/>
                         <ui:Button Content="Save Config" Style="{DynamicResource SecondaryButton}" MinWidth="100" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding SaveConfigCommand}"/>
                         <ui:Button Content="Load Config" Style="{DynamicResource SecondaryButton}" MinWidth="100" Height="36" Margin="0,0,8,8" Padding="14,6" Command="{Binding LoadConfigCommand}"/>

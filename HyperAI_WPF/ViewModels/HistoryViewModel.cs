@@ -17,13 +17,9 @@ public sealed class HistoryViewModel : INotifyPropertyChanged
     public ObservableCollection<RunHistoryRow> History { get; } = [];
     public RelayCommand ClearHistoryCommand { get; }
     public RelayCommand LoadSelectedCommand { get; }
-    public RelayCommand ContinueTrainingCommand { get; }
 
     /// <summary>Raised when the user wants to restore a row's network and settings.</summary>
     public event Action<RunHistoryRow>? LoadRequested;
-
-    /// <summary>Raised when the user wants to keep training a row's saved network.</summary>
-    public event Action<RunHistoryRow>? ContinueRequested;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -62,23 +58,16 @@ public sealed class HistoryViewModel : INotifyPropertyChanged
         };
         ClearHistoryCommand = new RelayCommand(ClearHistory);
         LoadSelectedCommand = new RelayCommand(LoadSelected, () => SelectedRow?.Config != null);
-        ContinueTrainingCommand = new RelayCommand(ContinueSelected, () => SelectedRow is { Config: not null } row && ResolveNetworkPath(row) != null);
     }
 
     private void RaiseCommandStates()
     {
         LoadSelectedCommand.RaiseCanExecuteChanged();
-        ContinueTrainingCommand.RaiseCanExecuteChanged();
     }
 
     private void LoadSelected()
     {
         if (SelectedRow is { } row) LoadRequested?.Invoke(row);
-    }
-
-    private void ContinueSelected()
-    {
-        if (SelectedRow is { } row) ContinueRequested?.Invoke(row);
     }
 
     public void AddHistoryRow(UiRunConfig ui, string status, float valLoss, float accuracy, string note)

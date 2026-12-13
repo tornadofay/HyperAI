@@ -40,6 +40,7 @@ public partial class MainWindow : Window, ITrainingRunUi
     private readonly PresetApplicationService _presets;
     private readonly DatasetPreviewService _datasetPreview = new();
     private string? _pendingInitialNetworkFile;
+    private string? _continueNetworkFile;
 
     public ObservableCollection<LayerRow> Layers => _networkViewModel.Layers;
     public ObservableCollection<LogRow> InfoLogs => _logsViewModel.InfoLogs;
@@ -56,6 +57,7 @@ public partial class MainWindow : Window, ITrainingRunUi
 
         _viewModel = new MainWindowViewModel(
             RunAsync,
+            ContinueTrainingAsync,
             Stop,
             ResetDefaults,
             ClearChart,
@@ -99,7 +101,7 @@ public partial class MainWindow : Window, ITrainingRunUi
         _presets.AttachNetworkPresetWorkflow(SetStatus);
         _trainingViewModel.StateChanged += OnRunStateChanged;
         _historyViewModel.LoadRequested += RestoreHistoryRun;
-        _historyViewModel.ContinueRequested += ContinueHistoryRun;
+        _networkViewModel.Layers.CollectionChanged += (_, _) => ClearTrainedNetwork();
         _testViewModel.BrowseWeightsRequested = BrowseWeights;
         _testViewModel.UseSelectedHistoryRequested = UseSelectedHistoryWeights;
         _testViewModel.EvaluateRequested = EvaluateNetworkAsync;
@@ -172,7 +174,38 @@ public partial class MainWindow : Window, ITrainingRunUi
     private void OnRunStateChanged(RunState state, string? status)
     {
         _viewModel.RaiseCommandStatesChanged();
+        if (state == RunState.Completed &&
+            _runCoordinator.LastSavedNetworkFile is { } networkFile &&
+            File.Exists(networkFile))
+        {
+            SetTrainedNetwork(networkFile);
+        }
         SetStatus(status ?? state.ToString());
+    }
+
+    private void SetTrainedNetwork(string networkFile)
+    {
+        _continueNetworkFile = networkFile;
+        _viewModel.HasTrainedNetwork = true;
+    }
+
+    private void ClearTrainedNetwork()
+    {
+        _continueNetworkFile = null;
+        _viewModel.HasTrainedNetwork = false;
+    }
+
+    private async Task ContinueTrainingAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_continueNetworkFile) || !File.Exists(_continueNetworkFile))
+        {
+            ClearTrainedNetwork();
+            _dialogs.ShowWarning("Train a network or load a saved run with weights before continuing.", "Continue Training");
+            return;
+        }
+
+        _pendingInitialNetworkFile = _continueNetworkFile;
+        await RunAsync();
     }
 
     private void Stop() => _trainingViewModel.Stop();
@@ -208,28 +241,16 @@ public partial class MainWindow : Window, ITrainingRunUi
         {
             if (!TryRestoreHistoryRun(row)) return;
             var networkPath = _historyViewModel.ResolveNetworkPath(row);
+            if (networkPath != null) SetTrainedNetwork(networkPath);
+            else ClearTrainedNetwork();
             SetStatus(networkPath == null
                 ? $"Restored settings from {row.Dataset}. This run has no saved weights."
-                : $"Restored {row.Dataset} network. Start Training to continue from its saved weights.");
+                : $"Restored {row.Dataset} network. Use Continue Training to keep training its saved weights.");
         }
         catch (Exception ex)
         {
             ShowLogsWithWarnings();
             _dialogs.ShowError(ex.Message, "Load run failed");
-        }
-    }
-
-    private async void ContinueHistoryRun(RunHistoryRow row)
-    {
-        try
-        {
-            if (!TryRestoreHistoryRun(row)) return;
-            await RunAsync();
-        }
-        catch (Exception ex)
-        {
-            ShowLogsWithWarnings();
-            _dialogs.ShowError(ex.Message, "Continue training failed");
         }
     }
 
@@ -354,6 +375,7 @@ public partial class MainWindow : Window, ITrainingRunUi
     private void ResetDefaults()
     {
         _pendingInitialNetworkFile = null;
+        ClearTrainedNetwork();
         _presets.ResetToDefaults();
         UpdateConfigValidation();
         SetStatus("Defaults restored.");
@@ -468,6 +490,7 @@ public partial class MainWindow : Window, ITrainingRunUi
             if (fileName == null) return;
             var cfg = _trainingConfigurationViewModel.LoadConfig(fileName);
             _pendingInitialNetworkFile = null;
+            ClearTrainedNetwork();
             ApplyUiConfig(cfg);
             SetStatus("Config loaded.");
         }

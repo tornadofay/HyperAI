@@ -23,6 +23,7 @@ public sealed class MainWindowCommandXamlTests
         var required = new Dictionary<string, string>
         {
             ["Start Training"] = "RunCommand",
+            ["Continue Training"] = "ContinueTrainingCommand",
             ["Stop"] = "StopCommand",
             ["Save Config"] = "SaveConfigCommand",
             ["Load Config"] = "LoadConfigCommand",
@@ -121,8 +122,23 @@ public sealed class MainWindowCommandXamlTests
                 window.UpdateLayout();
 
                 var btnRun = (ButtonBase)window.FindName("BtnRun");
+                var btnContinue = (ButtonBase)window.FindName("BtnContinue");
                 var btnStop = (ButtonBase)window.FindName("BtnStop");
                 Assert.AreSame(vm.RunCommand, btnRun.Command, "BtnRun command");
+                Assert.AreSame(vm.ContinueTrainingCommand, btnContinue.Command, "BtnContinue command");
+                Assert.AreEqual(Visibility.Collapsed, btnContinue.Visibility,
+                    "Continue Training should only appear once a network is trained.");
+
+                vm.HasTrainedNetwork = true;
+                window.UpdateLayout();
+                Assert.AreEqual(Visibility.Visible, btnContinue.Visibility,
+                    "Continue Training should appear when saved weights exist.");
+
+                vm.HasTrainedNetwork = false;
+                window.UpdateLayout();
+                Assert.AreEqual(Visibility.Collapsed, btnContinue.Visibility,
+                    "Continue Training should hide when the trained network is cleared.");
+
                 Assert.AreSame(vm.StopCommand, btnStop.Command, "BtnStop command");
 
                 var expected = new Dictionary<string, object>

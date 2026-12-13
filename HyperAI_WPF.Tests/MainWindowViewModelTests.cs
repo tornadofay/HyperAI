@@ -18,6 +18,7 @@ public sealed class MainWindowViewModelTests
         Assert.IsNotNull(vm.Logs);
         Assert.IsNotNull(vm.History);
         Assert.IsNotNull(vm.Results);
+        Assert.IsNotNull(vm.Test);
         Assert.IsNotNull(vm.TrainingConfiguration);
     }
 
@@ -101,8 +102,32 @@ public sealed class MainWindowViewModelTests
         Assert.IsFalse(vm.ExportResultCommand.CanExecute(null));
     }
 
+    [TestMethod]
+    public async Task ContinueTrainingCommand_RequiresATrainedNetworkAndExecutes()
+    {
+        var calls = 0;
+        var vm = CreateVm(continueTraining: () => { calls++; return Task.CompletedTask; });
+
+        Assert.IsFalse(vm.HasTrainedNetwork);
+        Assert.IsFalse(vm.ContinueTrainingCommand.CanExecute(null));
+
+        vm.HasTrainedNetwork = true;
+        Assert.IsTrue(vm.ContinueTrainingCommand.CanExecute(null));
+
+        await vm.ContinueTrainingCommand.ExecuteAsync();
+        Assert.AreEqual(1, calls);
+
+        vm.Training.SetState(RunState.Running);
+        Assert.IsFalse(vm.ContinueTrainingCommand.CanExecute(null), "Continuing is blocked while a run is active.");
+
+        vm.Training.SetState(RunState.Completed);
+        vm.HasTrainedNetwork = false;
+        Assert.IsFalse(vm.ContinueTrainingCommand.CanExecute(null), "The command hides when no trained network is available.");
+    }
+
     private static MainWindowViewModel CreateVm(
         Func<Task>? run = null,
+        Func<Task>? continueTraining = null,
         Action? stop = null,
         Action? resetDefaults = null,
         Action? clearChart = null,
@@ -113,6 +138,7 @@ public sealed class MainWindowViewModelTests
     {
         return new MainWindowViewModel(
             run ?? (() => Task.CompletedTask),
+            continueTraining ?? (() => Task.CompletedTask),
             stop ?? (() => { }),
             resetDefaults ?? (() => { }),
             clearChart ?? (() => { }),

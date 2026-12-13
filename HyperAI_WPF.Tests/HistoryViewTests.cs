@@ -81,7 +81,7 @@ public sealed class HistoryViewTests
     }
 
     [TestMethod]
-    public void HistoryView_LoadAndContinueButtonsUseCommandsAndSelectionBinding()
+    public void HistoryView_LoadButtonUsesCommandAndSelectionBinding()
     {
         RunOnSta(() =>
         {
@@ -97,12 +97,11 @@ public sealed class HistoryViewTests
 
                 var buttons = FindVisualLogicalChildren<Button>(view).ToList();
                 var load = buttons.SingleOrDefault(b => b.Content?.ToString() == "Load Selected");
-                var cont = buttons.SingleOrDefault(b => b.Content?.ToString() == "Continue Training");
 
                 Assert.IsNotNull(load);
-                Assert.IsNotNull(cont);
                 Assert.IsNotNull(load.Command, "Load Selected should use a command.");
-                Assert.IsNotNull(cont.Command, "Continue Training should use a command.");
+                Assert.IsFalse(buttons.Any(b => b.Content?.ToString() == "Continue Training"),
+                    "Continue Training belongs to the Run & Manage bar, not the history view.");
 
                 var binding = BindingOperations.GetBinding(view.GridHistoryView, Selector.SelectedItemProperty);
                 Assert.IsNotNull(binding, "The history list should bind its selection.");

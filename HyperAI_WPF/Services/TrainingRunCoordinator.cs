@@ -45,6 +45,9 @@ public sealed class TrainingRunCoordinator
     private readonly Func<UiRunConfig> _captureConfig;
     private readonly Func<CancellationToken, Task<RunResult>>? _train;
 
+    /// <summary>Absolute path of the weights saved by the most recent completed run, if any.</summary>
+    public string? LastSavedNetworkFile { get; private set; }
+
     public TrainingRunCoordinator(
         MainWindowViewModel main,
         TrainingViewModel training,
@@ -193,5 +196,9 @@ public sealed class TrainingRunCoordinator
         row.NetworkFile = TrainedNetworkStore.ToStoredPath(_history.HistoryDirectory, ui.SaveNetworkFile);
         _history.AddHistoryRow(row);
         _main.ConfigValidationText = report.ValidationMessage;
+
+        // Only completed/early-stopped runs save weights; cancelled or failed runs have nothing to continue from.
+        if (report.HistoryStatus is "Completed" or "Early Stop" && !string.IsNullOrWhiteSpace(ui.SaveNetworkFile))
+            LastSavedNetworkFile = ui.SaveNetworkFile;
     }
 }
