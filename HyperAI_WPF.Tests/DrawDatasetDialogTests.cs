@@ -29,7 +29,10 @@ public sealed class DrawDatasetDialogTests
                 var dialog = new DrawDatasetDialog();
 
                 Assert.AreEqual(2, dialog.Points.Count);
-                Assert.IsNotNull(dialog.FindName("DrawCanvas"));
+                var canvas = (System.Windows.Controls.Canvas)(dialog.FindName("DrawCanvas") ?? throw new InvalidOperationException("DrawCanvas not found."));
+                Assert.IsNotNull(canvas.Background, "The canvas needs a background to receive mouse input across its whole area.");
+                Assert.IsTrue(canvas.IsHitTestVisible);
+                Assert.AreEqual(System.Windows.Input.Cursors.Cross, canvas.Cursor);
                 Assert.IsNotNull(dialog.FindName("TxtStatus"));
                 Assert.IsNotNull(dialog.FindName("RdoClass0"));
                 Assert.IsNotNull(dialog.FindName("RdoClass1"));
@@ -40,6 +43,29 @@ public sealed class DrawDatasetDialogTests
                 try { Directory.Delete(temp, recursive: true); } catch { }
             }
         });
+    }
+
+    [TestMethod]
+    public void NormalizePoint_MapsCanvasCornersToNetworkSpace()
+    {
+        var topLeft = DrawDatasetDialog.NormalizePoint(new Point(0, 0), 400, 200, label: 1);
+        var bottomRight = DrawDatasetDialog.NormalizePoint(new Point(400, 200), 400, 200, label: 0);
+        var center = DrawDatasetDialog.NormalizePoint(new Point(200, 100), 400, 200, label: 1);
+
+        Assert.IsNotNull(topLeft);
+        Assert.AreEqual(-1.0, topLeft!.X, 1e-9);
+        Assert.AreEqual(1.0, topLeft.Y, 1e-9);
+        Assert.AreEqual(1, topLeft.Label);
+
+        Assert.IsNotNull(bottomRight);
+        Assert.AreEqual(1.0, bottomRight!.X, 1e-9);
+        Assert.AreEqual(-1.0, bottomRight.Y, 1e-9);
+        Assert.AreEqual(0, bottomRight.Label);
+
+        Assert.IsNotNull(center);
+        Assert.AreEqual(0.0, center!.X, 1e-9);
+        Assert.AreEqual(0.0, center.Y, 1e-9);
+        Assert.IsNull(DrawDatasetDialog.NormalizePoint(new Point(10, 10), 0, 0, label: 0));
     }
 
     private static void RunOnSta(Action action)

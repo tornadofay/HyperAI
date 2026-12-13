@@ -77,14 +77,16 @@ public partial class DrawDatasetDialog : Window
     }
 
     private DrawnPoint? ToNormalized(Point canvasPoint)
+        => NormalizePoint(canvasPoint, DrawCanvas.ActualWidth, DrawCanvas.ActualHeight, ActiveClass);
+
+    /// <summary>Maps a canvas position (top-left origin) to the network's [-1, 1] space.</summary>
+    public static DrawnPoint? NormalizePoint(Point canvasPoint, double width, double height, int label)
     {
-        double width = DrawCanvas.ActualWidth;
-        double height = DrawCanvas.ActualHeight;
         if (width <= 0 || height <= 0) return null;
 
         double x = (canvasPoint.X / width) * 2.0 - 1.0;
         double y = 1.0 - (canvasPoint.Y / height) * 2.0;
-        return new DrawnPoint(Math.Clamp(x, -1.0, 1.0), Math.Clamp(y, -1.0, 1.0), ActiveClass);
+        return new DrawnPoint(Math.Clamp(x, -1.0, 1.0), Math.Clamp(y, -1.0, 1.0), label <= 0 ? 0 : 1);
     }
 
     private void RenderPoints()

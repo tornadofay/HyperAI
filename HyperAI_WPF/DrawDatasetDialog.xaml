@@ -20,8 +20,9 @@
             <ui:Button Content="Clear" Style="{DynamicResource SecondaryButton}" Padding="12,3" Click="Clear_Click"/>
         </WrapPanel>
 
-        <Border Grid.Row="1" BorderThickness="1" BorderBrush="#C9CED6" Background="White">
-            <Canvas x:Name="DrawCanvas" ClipToBounds="True"
+        <Border Grid.Row="1" BorderThickness="1" BorderBrush="#C9CED6" Background="White" ClipToBounds="True">
+            <Canvas x:Name="DrawCanvas" Background="White" ClipToBounds="True" Cursor="Cross"
+                    Focusable="True"
                     MouseLeftButtonDown="Canvas_MouseLeftButtonDown"
                     MouseLeftButtonUp="Canvas_MouseLeftButtonUp"
                     MouseMove="Canvas_MouseMove"
