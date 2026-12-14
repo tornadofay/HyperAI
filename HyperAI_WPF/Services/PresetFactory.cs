@@ -59,24 +59,7 @@ public static class PresetFactory
                 Optimizer = "Adam",
                 EarlyStop = false
             },
-            "Custom (Drawn)" => new DatasetPreset
-            {
-                DatasetSelection = "Custom (Drawn)",
-                Layers =
-                [
-                    new LayerRow("Dense", 2, 32, "Tanh", "Xavier"),
-                    new LayerRow("Dense", 32, 32, "Tanh", "Xavier"),
-                    new LayerRow("Dense", 32, 1, "Sigmoid", "Xavier")
-                ],
-                BatchSize = 32,
-                Epochs = 300,
-                LearningRate = 0.01f,
-                Loss = "BinaryCrossEntropy",
-                Optimizer = "Adam",
-                EarlyStop = true,
-                EarlyStopPatience = 20,
-                EarlyStopMinDelta = 0.0001f
-            },
+            "Custom (Drawn)" => CreateDrawnPreset(spiralClasses),
             "Spiral" => new DatasetPreset
             {
                 DatasetSelection = "Spiral",
@@ -228,16 +211,17 @@ public static class PresetFactory
     {
         int input = 2;
         int classes = Math.Max(2, classCount);
+        bool binary = dataset is "XOR" or "Noisy XOR" || (dataset == DrawnDatasetStore.DatasetName && classes == 2);
         int output = dataset switch
         {
-            "XOR" or "Noisy XOR" or "Custom (Drawn)" => 1,
+            "XOR" or "Noisy XOR" => 1,
+            DrawnDatasetStore.DatasetName => binary ? 1 : classes,
             "Spiral" => classes,
             "Circles" or "Moons" or "Checkerboard" => 2,
             "Gaussian Blobs" or "Concentric Rings" or "Pinwheel" => classes,
             _ => classes
         };
-        string outAct = dataset is "XOR" or "Noisy XOR" or "Custom (Drawn)" ? "Sigmoid" : "Identity";
-        bool binary = dataset is "XOR" or "Noisy XOR" or "Custom (Drawn)";
+        string outAct = binary ? "Sigmoid" : "Identity";
         string hidden = preset == "Tanh Deep" ? "Tanh" : (dataset is "Checkerboard" or "Custom (Drawn)" ? "Tanh" : "Relu");
         string init = hidden == "Tanh" ? "Xavier" : "He";
 
@@ -391,21 +375,48 @@ public static class PresetFactory
             case "Tiny Squares (8x8, Conv2D)":
                 return defaults with { BatchSize = 32, Epochs = 30, SpiralSamples = 200, SpiralClasses = 2, ClassesEnabled = false };
             case "Custom (Drawn)":
+            {
+                int classes = Math.Max(2, currentClasses);
                 return defaults with
                 {
-                    Loss = "BinaryCrossEntropy",
+                    Loss = classes == 2 ? "BinaryCrossEntropy" : "CategoricalCrossEntropy",
                     BatchSize = 32,
                     Epochs = 300,
-                    SpiralClasses = 2,
+                    SpiralClasses = classes,
                     DifficultyEnabled = false,
                     SeedEnabled = true,
                     ValidationSplitEnabled = true,
                     SamplesEnabled = false,
                     ClassesEnabled = false
                 };
+            }
             default:
                 return defaults with { ClassesEnabled = true };
         }
+    }
+
+    private static DatasetPreset CreateDrawnPreset(int spiralClasses)
+    {
+        int classes = Math.Max(2, spiralClasses);
+        bool binary = classes == 2;
+        return new DatasetPreset
+        {
+            DatasetSelection = DrawnDatasetStore.DatasetName,
+            Layers =
+            [
+                new LayerRow("Dense", 2, 32, "Tanh", "Xavier"),
+                new LayerRow("Dense", 32, 32, "Tanh", "Xavier"),
+                new LayerRow("Dense", 32, binary ? 1 : classes, binary ? "Sigmoid" : "Identity", "Xavier")
+            ],
+            BatchSize = 32,
+            Epochs = 300,
+            LearningRate = 0.01f,
+            Loss = binary ? "BinaryCrossEntropy" : "CategoricalCrossEntropy",
+            Optimizer = "Adam",
+            EarlyStop = true,
+            EarlyStopPatience = 20,
+            EarlyStopMinDelta = 0.0001f
+        };
     }
 
     private static DatasetPreset CreateSimpleCirclePreset(string datasetName)

@@ -497,7 +497,7 @@ public sealed class PresetFactoryTests
     [TestMethod]
     public void CreateDatasetDefaults_CustomDrawn_UsesBinarySettingsAndValidationSplit()
     {
-        var d = PresetFactory.CreateDatasetDefaults("Custom (Drawn)", currentClasses: 4, currentSamples: 100);
+        var d = PresetFactory.CreateDatasetDefaults("Custom (Drawn)", currentClasses: 2, currentSamples: 100);
 
         Assert.IsTrue(d.ValidationSplitEnabled);
         Assert.IsTrue(d.SeedEnabled);
@@ -508,6 +508,44 @@ public sealed class PresetFactoryTests
         Assert.AreEqual("BinaryCrossEntropy", d.Loss);
         Assert.AreEqual(32, d.BatchSize);
         Assert.AreEqual(300, d.Epochs);
+    }
+
+    [TestMethod]
+    public void CreateDatasetDefaults_CustomDrawnThreeClasses_UsesCategoricalLoss()
+    {
+        var d = PresetFactory.CreateDatasetDefaults("Custom (Drawn)", currentClasses: 3, currentSamples: 100);
+
+        Assert.AreEqual(3, d.SpiralClasses);
+        Assert.AreEqual("CategoricalCrossEntropy", d.Loss);
+        Assert.IsFalse(d.ClassesEnabled);
+    }
+
+    [TestMethod]
+    public void CreateDatasetPreset_CustomDrawn_MatchesClassCount()
+    {
+        var binary = PresetFactory.CreateDatasetPreset("Custom (Drawn)", spiralClasses: 2);
+        var ternary = PresetFactory.CreateDatasetPreset("Custom (Drawn)", spiralClasses: 3);
+
+        AssertLayer(binary.Layers[^1], "Dense", 32, 1, "Sigmoid", "Xavier");
+        Assert.AreEqual("BinaryCrossEntropy", binary.Loss);
+
+        AssertLayer(ternary.Layers[^1], "Dense", 32, 3, "Identity", "Xavier");
+        Assert.AreEqual("CategoricalCrossEntropy", ternary.Loss);
+    }
+
+    [TestMethod]
+    public void CreateNamedNetworkPreset_CustomDrawn_MatchesClassCount()
+    {
+        var binary = PresetFactory.CreateNamedNetworkPreset("Custom (Drawn)", "MLP Small (fast)", classCount: 2);
+        var ternary = PresetFactory.CreateNamedNetworkPreset("Custom (Drawn)", "MLP Small (fast)", classCount: 3);
+
+        Assert.AreEqual(1, binary.Layers[^1].OutputSize);
+        Assert.AreEqual("Sigmoid", binary.Layers[^1].Activation);
+        Assert.AreEqual("BinaryCrossEntropy", binary.Loss);
+
+        Assert.AreEqual(3, ternary.Layers[^1].OutputSize);
+        Assert.AreEqual("Identity", ternary.Layers[^1].Activation);
+        Assert.AreEqual("CategoricalCrossEntropy", ternary.Loss);
     }
 
     private static void AssertLayer(LayerRow layer, string type, int inputSize, int outputSize, string activation, string initializer)

@@ -56,6 +56,39 @@ public sealed class DrawnDatasetTests
 
             StringAssert.Contains(preview.Info, "Custom (Drawn)");
             Assert.IsTrue(preview.Points.Count > 0);
+            CollectionAssert.AreEquivalent(new[] { 0, 1 }, preview.Points.Select(p => p.label).Distinct().ToArray(),
+                "Binary drawn points must keep their class in the preview.");
+        }
+        finally
+        {
+            DrawnDatasetStore.Clear();
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
+            DeleteTempDirectory(temp);
+        }
+    }
+
+    [TestMethod]
+    public void BuildDrawn_ThreeClasses_UsesOneHotLabelsAndKeepsEveryClass()
+    {
+        var temp = CreateTempDirectory();
+        var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", temp);
+        try
+        {
+            DrawnDatasetStore.Save(CreateThreeClassPoints());
+            var config = new UiRunConfig { Dataset = "Custom (Drawn)", SpiralSeed = 7, ValidationSplit = 0.2f };
+
+            var bundle = DatasetFactory.Build(config);
+            var preview = new DatasetPreviewService().Build(config);
+
+            Assert.IsFalse(bundle.IsBinaryXor);
+            Assert.AreEqual(3, bundle.TrainLabels.Shape[1]);
+            Assert.AreEqual(3, bundle.ValLabels.Shape[1]);
+            StringAssert.Contains(bundle.Details, "classes=3");
+            AssertOneHotRows(bundle.TrainLabels);
+            AssertOneHotRows(bundle.ValLabels);
+            CollectionAssert.AreEquivalent(new[] { 0, 1, 2 }, preview.Points.Select(p => p.label).Distinct().ToArray(),
+                "A three-class drawn dataset must show all three classes in the preview.");
         }
         finally
         {
@@ -101,6 +134,32 @@ public sealed class DrawnDatasetTests
             points.Add(new DrawnPoint(0.3 + i * 0.05, -0.6 + i * 0.04, 1));
         }
         return points;
+    }
+
+    private static List<DrawnPoint> CreateThreeClassPoints()
+    {
+        var points = new List<DrawnPoint>();
+        for (int i = 0; i < 5; i++)
+        {
+            points.Add(new DrawnPoint(-0.8 + i * 0.04, 0.6 - i * 0.03, 0));
+            points.Add(new DrawnPoint(0.1 + i * 0.04, 0.7 - i * 0.04, 1));
+            points.Add(new DrawnPoint(0.5 + i * 0.04, -0.7 + i * 0.04, 2));
+        }
+        return points;
+    }
+
+    private static void AssertOneHotRows(HyperMath.src.Core.Tensor.Tensor<float> labels)
+    {
+        for (int i = 0; i < labels.Shape[0]; i++)
+        {
+            int ones = 0;
+            for (int j = 0; j < labels.Shape[1]; j++)
+            {
+                Assert.IsTrue(labels[i, j] is 0f or 1f);
+                if (labels[i, j] == 1f) ones++;
+            }
+            Assert.AreEqual(1, ones, "Multiclass labels must be one-hot rows.");
+        }
     }
 
     private static void AssertValuesInRange(HyperMath.src.Core.Tensor.Tensor<float> data)

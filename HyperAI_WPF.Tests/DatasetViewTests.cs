@@ -49,7 +49,7 @@ public sealed class DatasetViewTests
             CollectionAssert.Contains(texts, "Validation split");
             CollectionAssert.Contains(texts, "Custom CSV path");
             CollectionAssert.Contains(texts, "Custom drawn dataset");
-            CollectionAssert.Contains(texts, "Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column. Custom (Drawn) uses the saved points from the drawing window and two classes.");
+            CollectionAssert.Contains(texts, "Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column. Custom (Drawn) uses the saved points from the drawing window and supports two or three classes.");
             CollectionAssert.Contains(texts, "Choose a dataset, then go to the Network tab to pick a preset (auto-adjusts to dataset inputs/outputs) and train from the top Run & Manage bar.");
         });
     }

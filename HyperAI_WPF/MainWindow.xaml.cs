@@ -278,26 +278,27 @@ public partial class MainWindow : Window, ITrainingRunUi
         if (dialog.ShowDialog() != true) return;
 
         var points = DrawnDatasetStore.Load();
+        int classCount = Math.Max(2, DrawnDatasetStore.GetClassCount(points));
         bool alreadySelected = _datasetViewModel.SelectedDataset == DrawnDatasetStore.DatasetName;
+        bool classesChanged = _datasetViewModel.SpiralClasses != classCount;
+
+        _datasetViewModel.SpiralClasses = classCount;
         _datasetViewModel.SelectedDataset = DrawnDatasetStore.DatasetName;
 
-        if (alreadySelected)
+        if (!alreadySelected || classesChanged)
         {
-            TryAutoPreview();
-            UpdateConfigValidation();
-        }
-        else
-        {
-            // A drawn dataset is always two-class 2D, so match the network and loss to it.
+            // Match the network, loss, and output count to the drawn class count.
             _presets.ApplyRecommendedPreset(DrawnDatasetStore.DatasetName);
-            TryAutoPreview();
-            UpdateConfigValidation();
         }
 
-        SetStatus($"Custom dataset saved with {points.Count} points. " +
-                  (alreadySelected
-                      ? "The preview was refreshed; keep your current network or re-apply a preset."
-                      : "A two-class network preset was applied and the preview refreshed."));
+        TryAutoPreview();
+        UpdateConfigValidation();
+
+        SetStatus($"Custom dataset saved with {points.Count} points across {classCount} class" +
+                  (classCount == 1 ? "" : "es") + ". " +
+                  (!alreadySelected || classesChanged
+                      ? "A matching network preset was applied and the preview refreshed."
+                      : "The preview was refreshed; keep your current network or re-apply a preset."));
     }
 
     private void RestoreLatestTestWeights()

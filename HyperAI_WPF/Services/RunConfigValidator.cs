@@ -13,10 +13,12 @@ public static class RunConfigValidator
         if (planned.Count > 0) issues.Add($"Planned layer(s) not implemented yet: {string.Join(", ", planned)}. Remove them or replace with Dense/BatchNorm/Dropout.");
 
         bool isImageDataset = ui.Dataset.Contains("8x8", StringComparison.OrdinalIgnoreCase) && ui.Dataset.Contains("Conv2D", StringComparison.OrdinalIgnoreCase);
+        int drawnClasses = Math.Max(2, ui.Dataset == DrawnDatasetStore.DatasetName ? DrawnDatasetStore.GetClassCount() : 0);
         int expectedInput = ui.Dataset switch { "XOR" or "Noisy XOR" or "Spiral" or "Circles" or "Moons" or "Gaussian Blobs" or "Concentric Rings" or "Checkerboard" or "Pinwheel" or DrawnDatasetStore.DatasetName => 2, _ => ui.Layers[0].InputSize };
         int expectedOutput = ui.Dataset switch
         {
-            "XOR" or "Noisy XOR" or DrawnDatasetStore.DatasetName => 1,
+            "XOR" or "Noisy XOR" => 1,
+            DrawnDatasetStore.DatasetName => drawnClasses == 2 ? 1 : drawnClasses,
             "Spiral" or "Gaussian Blobs" or "Concentric Rings" or "Pinwheel" => Math.Max(2, ui.SpiralClasses),
             "Circles" or "Moons" or "Checkerboard" or "Tiny Stripes (8x8, Conv2D)" or "Tiny Squares (8x8, Conv2D)" => 2,
             _ => ui.Layers[^1].OutputSize
@@ -80,6 +82,13 @@ public static class RunConfigValidator
             issues.Add("Custom drawn dataset validation split must be between 0 and 0.9.");
         if (ui.Dataset == DrawnDatasetStore.DatasetName && !DrawnDatasetStore.Exists())
             issues.Add("The drawn dataset is empty. Open Draw Custom Dataset..., draw points of both classes, and save.");
+        if (ui.Dataset == DrawnDatasetStore.DatasetName && DrawnDatasetStore.Exists())
+        {
+            if (drawnClasses == 2 && ui.Loss == "CategoricalCrossEntropy")
+                issues.Add("Two-class drawn datasets use BinaryCrossEntropy with a single Sigmoid output.");
+            else if (drawnClasses > 2 && ui.Loss == "BinaryCrossEntropy")
+                issues.Add($"Drawn datasets with {drawnClasses} classes use CategoricalCrossEntropy with {drawnClasses} outputs.");
+        }
         if (ui.EnableCheckpointing)
         {
             if (string.IsNullOrWhiteSpace(ui.CheckpointDirectory)) issues.Add("Checkpoint folder is required when checkpointing is enabled.");

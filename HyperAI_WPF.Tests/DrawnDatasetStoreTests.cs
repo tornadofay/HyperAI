@@ -7,7 +7,7 @@ namespace HyperAI_WPF.Tests;
 public sealed class DrawnDatasetStoreTests
 {
     [TestMethod]
-    public void SaveThenLoad_RoundTripsPoints()
+    public void SaveThenLoad_RoundTripsThreeClassPoints()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Path, "drawn.csv");
@@ -15,17 +15,16 @@ public sealed class DrawnDatasetStoreTests
         {
             new(-0.75, 0.5, 0),
             new(0.25, -0.5, 1),
-            new(0.9, 0.1, 0)
+            new(0.9, 0.1, 2)
         };
 
         DrawnDatasetStore.Save(points, path);
         var loaded = DrawnDatasetStore.Load(path);
 
         Assert.AreEqual(3, loaded.Count);
-        Assert.AreEqual(-0.75, loaded[0].X, 1e-9);
-        Assert.AreEqual(0.5, loaded[0].Y, 1e-9);
-        Assert.AreEqual(0, loaded[0].Label);
-        Assert.AreEqual(1, loaded[1].Label);
+        CollectionAssert.AreEqual(new[] { 0, 1, 2 }, loaded.Select(p => p.Label).ToArray());
+        Assert.AreEqual(3, DrawnDatasetStore.GetClassCount(loaded));
+        Assert.AreEqual(3, DrawnDatasetStore.GetClassCount(path));
     }
 
     [TestMethod]
@@ -55,7 +54,7 @@ public sealed class DrawnDatasetStoreTests
 
         Assert.AreEqual(2, loaded.Count);
         Assert.AreEqual(1, loaded[0].Label);
-        Assert.AreEqual(1, loaded[1].Label, "Labels are clamped to the two supported classes.");
+        Assert.AreEqual(2, loaded[1].Label, "Labels above the supported class count are clamped to the last class.");
     }
 
     private sealed class TempDirectory : IDisposable

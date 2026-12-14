@@ -8,16 +8,20 @@ using HyperAI_WPF.Services;
 namespace HyperAI_WPF;
 
 /// <summary>
-/// Lets the user paint a binary 2D classification dataset with the mouse.
-/// Points are normalized to [-1, 1] so the network sees the same space as the
-/// built-in 2D datasets.
+/// Lets the user paint a 2D classification dataset with the mouse.
+/// Supports two or three classes; points are normalized to [-1, 1] so the
+/// network sees the same space as the built-in 2D datasets.
 /// </summary>
 public partial class DrawDatasetDialog : Window
 {
     private const double MarkerSize = 8;
     private const double MinNormalizedDistance = 0.02;
-    private static readonly Brush Class0Brush = new SolidColorBrush(Color.FromRgb(0x1E, 0x90, 0xFF));
-    private static readonly Brush Class1Brush = new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x00));
+    private static readonly Brush[] ClassBrushes =
+    [
+        new SolidColorBrush(Color.FromRgb(0x1E, 0x90, 0xFF)),
+        new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x00)),
+        new SolidColorBrush(Color.FromRgb(0x3C, 0xB3, 0x71))
+    ];
 
     private readonly List<DrawnPoint> _points = [];
     private bool _isDrawing;
@@ -26,15 +30,14 @@ public partial class DrawDatasetDialog : Window
     public DrawDatasetDialog()
     {
         InitializeComponent();
-        Class0Brush.Freeze();
-        Class1Brush.Freeze();
+        foreach (var brush in ClassBrushes) brush.Freeze();
         _points.AddRange(DrawnDatasetStore.Load());
         Loaded += (_, _) => RenderPoints();
     }
 
     public IReadOnlyList<DrawnPoint> Points => _points;
 
-    private int ActiveClass => RdoClass1.IsChecked == true ? 1 : 0;
+    private int ActiveClass => RdoClass2.IsChecked == true ? 2 : RdoClass1.IsChecked == true ? 1 : 0;
 
     private void Canvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -86,7 +89,8 @@ public partial class DrawDatasetDialog : Window
 
         double x = (canvasPoint.X / width) * 2.0 - 1.0;
         double y = 1.0 - (canvasPoint.Y / height) * 2.0;
-        return new DrawnPoint(Math.Clamp(x, -1.0, 1.0), Math.Clamp(y, -1.0, 1.0), label <= 0 ? 0 : 1);
+        int clampedLabel = Math.Clamp(label, 0, DrawnDatasetStore.MaxClasses - 1);
+        return new DrawnPoint(Math.Clamp(x, -1.0, 1.0), Math.Clamp(y, -1.0, 1.0), clampedLabel);
     }
 
     private void RenderPoints()
@@ -109,7 +113,7 @@ public partial class DrawDatasetDialog : Window
             {
                 Width = MarkerSize,
                 Height = MarkerSize,
-                Fill = point.Label == 0 ? Class0Brush : Class1Brush
+                Fill = ClassBrushes[Math.Clamp(point.Label, 0, ClassBrushes.Length - 1)]
             };
             var (canvasX, canvasY) = ToCanvas(point, width, height);
             Canvas.SetLeft(ellipse, canvasX - MarkerSize / 2);
@@ -117,10 +121,21 @@ public partial class DrawDatasetDialog : Window
             DrawCanvas.Children.Add(ellipse);
         }
 
-        int class0 = _points.Count(p => p.Label == 0);
-        int class1 = _points.Count - class0;
-        TxtStatus.Text = $"Points: {_points.Count} (class 0: {class0}, class 1: {class1}). " +
-                         "Click and drag to draw; the dataset is stretched to fill the plot when saved.";
+        TxtStatus.Text = BuildStatusText();
+    }
+
+    private string BuildStatusText()
+    {
+        int classCount = Math.Max(2, DrawnDatasetStore.GetClassCount(_points));
+        var counts = new int[classCount];
+        foreach (var point in _points)
+        {
+            if (point.Label >= 0 && point.Label < counts.Length) counts[point.Label]++;
+        }
+
+        var parts = Enumerable.Range(0, classCount).Select(i => $"class {i}: {counts[i]}");
+        return $"Points: {_points.Count} ({string.Join(", ", parts)}). Click and drag with the selected class; " +
+               "a saved dataset uses the classes you actually drew.";
     }
 
     private static (double x, double y) ToCanvas(DrawnPoint point, double width, double height)
@@ -143,11 +158,10 @@ public partial class DrawDatasetDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        int class0 = _points.Count(p => p.Label == 0);
-        int class1 = _points.Count - class0;
-        if (_points.Count < 4 || class0 == 0 || class1 == 0)
+        int classCount = DrawnDatasetStore.GetClassCount(_points);
+        if (_points.Count < 6 || classCount < 2)
         {
-            MessageBox.Show(this, "Draw at least a few points of both classes before saving.", "Draw Dataset");
+            MessageBox.Show(this, "Draw at least a few points of two or three classes before saving.", "Draw Dataset");
             return;
         }
 

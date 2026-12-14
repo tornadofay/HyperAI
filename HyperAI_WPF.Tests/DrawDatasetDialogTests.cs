@@ -36,6 +36,7 @@ public sealed class DrawDatasetDialogTests
                 Assert.IsNotNull(dialog.FindName("TxtStatus"));
                 Assert.IsNotNull(dialog.FindName("RdoClass0"));
                 Assert.IsNotNull(dialog.FindName("RdoClass1"));
+                Assert.IsNotNull(dialog.FindName("RdoClass2"));
             }
             finally
             {
@@ -66,6 +67,9 @@ public sealed class DrawDatasetDialogTests
         Assert.AreEqual(0.0, center!.X, 1e-9);
         Assert.AreEqual(0.0, center.Y, 1e-9);
         Assert.IsNull(DrawDatasetDialog.NormalizePoint(new Point(10, 10), 0, 0, label: 0));
+
+        Assert.AreEqual(2, DrawDatasetDialog.NormalizePoint(new Point(200, 100), 400, 200, label: 7)!.Label,
+            "Labels are clamped to the supported range.");
     }
 
     private static void RunOnSta(Action action)

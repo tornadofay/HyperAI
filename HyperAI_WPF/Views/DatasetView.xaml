@@ -56,7 +56,7 @@
                                Command="{Binding DrawCustomDatasetCommand}"/>
 
                     <TextBlock Grid.Row="6" Grid.ColumnSpan="4" Foreground="Gray" TextWrapping="Wrap"
-                               Text="Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column. Custom (Drawn) uses the saved points from the drawing window and two classes."/>
+                               Text="Difficulty applies to synthetic datasets. Custom CSV uses the validation split and expects numeric features with the label in the last column. Custom (Drawn) uses the saved points from the drawing window and supports two or three classes."/>
                 </Grid>
             </GroupBox>
 

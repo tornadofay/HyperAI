@@ -49,9 +49,13 @@ public sealed class PresetApplicationService
     /// </summary>
     public void ApplyDatasetDefaults(string dataset)
     {
+        int currentClasses = _dataset.SpiralClasses;
+        if (dataset == DrawnDatasetStore.DatasetName)
+            currentClasses = Math.Max(2, DrawnDatasetStore.GetClassCount());
+
         var defaults = _dataset.CreateDefaults(
             dataset,
-            _dataset.SpiralClasses <= 0 ? (dataset == "Pinwheel" ? 5 : 2) : _dataset.SpiralClasses,
+            currentClasses <= 0 ? (dataset == "Pinwheel" ? 5 : 2) : currentClasses,
             _dataset.SpiralSamples);
 
         _dataset.DifficultyEnabled = defaults.DifficultyEnabled;

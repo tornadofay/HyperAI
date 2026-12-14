@@ -48,6 +48,12 @@ public static class DatasetFactory
         if (points.Count < 2)
             throw new InvalidOperationException("The drawn dataset is empty. Draw points of both classes, then save.");
 
+        int classCount = DrawnDatasetStore.GetClassCount(points);
+        if (classCount < 2)
+            throw new InvalidOperationException("The drawn dataset needs points from at least two classes. Draw and save again.");
+
+        bool binary = classCount == 2;
+        int labelWidth = binary ? 1 : classCount;
         int n = points.Count;
         float split = ui.ValidationSplit <= 0f || ui.ValidationSplit >= 0.9f ? 0.2f : ui.ValidationSplit;
         int validationCount = Math.Clamp((int)Math.Round(n * split), 1, n - 1);
@@ -63,9 +69,9 @@ public static class DatasetFactory
         }
 
         var trainData = new float[trainCount, 2];
-        var trainLabels = new float[trainCount, 1];
+        var trainLabels = new float[trainCount, labelWidth];
         var validationData = new float[validationCount, 2];
-        var validationLabels = new float[validationCount, 1];
+        var validationLabels = new float[validationCount, labelWidth];
 
         for (int k = 0; k < n; k++)
         {
@@ -76,24 +82,36 @@ public static class DatasetFactory
             {
                 trainData[row, 0] = (float)point.X;
                 trainData[row, 1] = (float)point.Y;
-                trainLabels[row, 0] = point.Label;
+                SetLabel(trainLabels, row, point.Label, binary);
             }
             else
             {
                 validationData[row, 0] = (float)point.X;
                 validationData[row, 1] = (float)point.Y;
-                validationLabels[row, 0] = point.Label;
+                SetLabel(validationLabels, row, point.Label, binary);
             }
         }
 
         return new DatasetBundle(
             DrawnDatasetStore.DatasetName,
-            $"drawn points={n}, classes=2, validation split={split:0.##}, seed={ui.SpiralSeed}",
+            $"drawn points={n}, classes={classCount}, validation split={split:0.##}, seed={ui.SpiralSeed}",
             TensorFromArray(trainData),
             TensorFromArray(trainLabels),
             TensorFromArray(validationData),
             TensorFromArray(validationLabels),
-            IsBinaryXor: true);
+            IsBinaryXor: binary);
+    }
+
+    private static void SetLabel(float[,] labels, int row, int label, bool binary)
+    {
+        if (binary)
+        {
+            labels[row, 0] = label;
+            return;
+        }
+
+        if (label >= 0 && label < labels.GetLength(1))
+            labels[row, label] = 1f;
     }
 
     private static DatasetBundle BuildSpiral(UiRunConfig ui)

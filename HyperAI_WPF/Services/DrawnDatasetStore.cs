@@ -3,16 +3,17 @@ using System.IO;
 
 namespace HyperAI_WPF.Services;
 
-/// <summary>One point drawn on the custom dataset canvas. Labels are 0 or 1.</summary>
+/// <summary>One point drawn on the custom dataset canvas. Labels are class indices (0-based).</summary>
 public sealed record DrawnPoint(double X, double Y, int Label);
 
 /// <summary>
 /// Persists the mouse-drawn 2D classification dataset as a small CSV file.
+/// Supports up to <see cref="MaxClasses"/> classes.
 /// </summary>
 public static class DrawnDatasetStore
 {
     public const string DatasetName = "Custom (Drawn)";
-    public const int ClassCount = 2;
+    public const int MaxClasses = 3;
     private const string Header = "x,y,label";
 
     public static string DefaultFilePath => AppDataPaths.DrawnDatasetFile;
@@ -37,7 +38,7 @@ public static class DrawnDatasetStore
                 if (!int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var label)) continue;
                 if (!double.IsFinite(x) || !double.IsFinite(y)) continue;
 
-                points.Add(new DrawnPoint(x, y, label <= 0 ? 0 : 1));
+                points.Add(new DrawnPoint(x, y, ClampLabel(label)));
             }
         }
         catch
@@ -68,7 +69,7 @@ public static class DrawnDatasetStore
             writer.WriteLine(string.Join(',',
                 point.X.ToString("R", CultureInfo.InvariantCulture),
                 point.Y.ToString("R", CultureInfo.InvariantCulture),
-                point.Label <= 0 ? "0" : "1"));
+                ClampLabel(point.Label).ToString(CultureInfo.InvariantCulture)));
         }
     }
 
@@ -79,4 +80,12 @@ public static class DrawnDatasetStore
     }
 
     public static bool Exists(string? path = null) => File.Exists(path ?? DefaultFilePath);
+
+    /// <summary>Number of contiguous classes present (highest label + 1). Zero when empty.</summary>
+    public static int GetClassCount(IReadOnlyCollection<DrawnPoint> points)
+        => points.Count == 0 ? 0 : points.Max(p => ClampLabel(p.Label)) + 1;
+
+    public static int GetClassCount(string? path = null) => GetClassCount(Load(path));
+
+    private static int ClampLabel(int label) => Math.Clamp(label, 0, MaxClasses - 1);
 }

@@ -214,6 +214,22 @@ public sealed class RunConfigValidatorTests
 
             ui.ValidationSplit = 0.95f;
             AssertContains(RunConfigValidator.Validate(ui), "Custom drawn dataset validation split must be between 0 and 0.9.");
+
+            ui.ValidationSplit = 0.2f;
+            DrawnDatasetStore.Save(
+            [
+                new DrawnPoint(-0.5, 0.5, 0),
+                new DrawnPoint(0.5, -0.5, 1),
+                new DrawnPoint(0.0, 0.5, 2)
+            ]);
+
+            var threeClassIssues = RunConfigValidator.Validate(ui);
+            AssertContains(threeClassIssues, "Last Dense layer output should be 3 for Custom (Drawn).");
+            AssertContains(threeClassIssues, "Drawn datasets with 3 classes use CategoricalCrossEntropy with 3 outputs.");
+
+            ui.Loss = "CategoricalCrossEntropy";
+            ui.Layers[^1] = new LayerRow("Dense", 32, 3, "Identity", "Xavier");
+            Assert.AreEqual(0, RunConfigValidator.Validate(ui).Count);
         }
         finally
         {
