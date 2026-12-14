@@ -11,8 +11,6 @@ If the project picks up interest, I might port it to Rust.
 Hani
 
 ---
-
-*Everything below this line was written by AI.*
  
  
  
