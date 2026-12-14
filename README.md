@@ -37,7 +37,8 @@ HyperAI is an educational neural network framework in C# (.NET), built on top of
 - Configurable network builder (add/edit/remove/reorder layers)
 - Training controls (optimizer, loss, LR, epochs, batch size, early stopping, scheduler, regularization, gradient clipping, checkpointing)
 - Live dashboard (loss charts, dataset/prediction view, logs, results, history)
-- Run history with saved network weights: reload a past run, continue training it, or evaluate it in the Test tab
+- Run history with saved network weights: reload a past run or continue training it
+- Test tab: run the current network on any compatible 2D dataset and inspect actual vs predicted classes, a confusion matrix, and per-class accuracy charts
 - Numeric-only inputs with live dataset previews
 
 ### Built-in datasets

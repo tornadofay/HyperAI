@@ -5,6 +5,8 @@ namespace HyperAI_WPF.Services;
 
 /// <summary>
 /// Shared prediction/accuracy helpers used by training snapshots and network evaluation.
+/// Label tensors are either binary (one 0/1 column) or one-hot rows, and the shape
+/// alone is enough to tell which one a tensor is.
 /// </summary>
 public static class PredictionMetrics
 {
@@ -20,18 +22,35 @@ public static class PredictionMetrics
         return best;
     }
 
-    public static float ComputeAccuracy(Tensor<float> predictions, Tensor<float> labels, bool isBinary)
+    /// <summary>Reads a class index from a binary column or a one-hot row.</summary>
+    public static int LabelAt(Tensor<float> labels, int row)
     {
-        if (labels.Shape[0] == 0) return 0;
+        if (labels.Rank != 2 || row < 0 || row >= labels.Shape[0] || labels.Shape[1] == 0) return 0;
+        return labels.Shape[1] == 1
+            ? (labels[row, 0] >= 0.5f ? 1 : 0)
+            : ArgMaxRow(labels, row);
+    }
+
+    /// <summary>Reads a predicted class index from a binary column or a score row.</summary>
+    public static int PredictedAt(Tensor<float> predictions, int row)
+    {
+        if (predictions.Rank != 2 || row < 0 || row >= predictions.Shape[0] || predictions.Shape[1] == 0) return 0;
+        return predictions.Shape[1] == 1
+            ? (predictions[row, 0] >= 0.5f ? 1 : 0)
+            : ArgMaxRow(predictions, row);
+    }
+
+    public static float ComputeAccuracy(Tensor<float> predictions, Tensor<float> labels)
+    {
+        int rows = Math.Min(predictions.Shape[0], labels.Shape[0]);
+        if (rows == 0) return 0;
 
         int correct = 0;
-        for (int i = 0; i < labels.Shape[0]; i++)
+        for (int i = 0; i < rows; i++)
         {
-            int predicted = isBinary ? (predictions[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(predictions, i);
-            int actual = isBinary ? (labels[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(labels, i);
-            if (predicted == actual) correct++;
+            if (PredictedAt(predictions, i) == LabelAt(labels, i)) correct++;
         }
-        return (float)correct / labels.Shape[0];
+        return (float)correct / rows;
     }
 
     /// <summary>
@@ -41,7 +60,6 @@ public static class PredictionMetrics
         Tensor<float> inputs,
         Tensor<float> labels,
         Tensor<float> predictions,
-        bool isBinary,
         int maxPoints = 2000)
     {
         var points = new List<ScatterPoint>();
@@ -56,10 +74,35 @@ public static class PredictionMetrics
         {
             double x = Convert.ToDouble(inputs[i, 0]);
             double y = inputs.Shape[1] > 1 ? Convert.ToDouble(inputs[i, 1]) : 0.0;
-            int label = isBinary ? (labels[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(labels, i);
-            int predicted = isBinary ? (predictions[i, 0] >= 0.5f ? 1 : 0) : ArgMaxRow(predictions, i);
-            points.Add(new ScatterPoint(x, y, label, predicted));
+            points.Add(new ScatterPoint(x, y, LabelAt(labels, i), PredictedAt(predictions, i)));
         }
         return points;
+    }
+
+    /// <summary>
+    /// Counts actual-vs-predicted pairs for a confusion matrix and derives per-class accuracy.
+    /// </summary>
+    public static (int[,] Confusion, int[] ActualCounts, float[] PerClassAccuracy) BuildConfusion(
+        Tensor<float> predictions,
+        Tensor<float> labels,
+        int classCount)
+    {
+        classCount = Math.Max(2, classCount);
+        var confusion = new int[classCount, classCount];
+        var actualCounts = new int[classCount];
+        int rows = Math.Min(predictions.Shape[0], labels.Shape[0]);
+        for (int i = 0; i < rows; i++)
+        {
+            int actual = Math.Clamp(LabelAt(labels, i), 0, classCount - 1);
+            int predicted = Math.Clamp(PredictedAt(predictions, i), 0, classCount - 1);
+            actualCounts[actual]++;
+            confusion[actual, predicted]++;
+        }
+
+        var perClass = new float[classCount];
+        for (int i = 0; i < classCount; i++)
+            perClass[i] = actualCounts[i] == 0 ? 0f : (float)confusion[i, i] / actualCounts[i];
+
+        return (confusion, actualCounts, perClass);
     }
 }

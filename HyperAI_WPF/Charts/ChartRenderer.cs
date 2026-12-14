@@ -61,7 +61,7 @@ public static class ChartRenderer
             var xs = g.Select(p => p.x).ToArray();
             var ys = g.Select(p => p.y).ToArray();
             var sc = plot.Plot.Add.ScatterPoints(xs, ys);
-            sc.Color = PaletteColor(g.Key);
+            sc.Color = ClassColor(g.Key);
             sc.MarkerSize = smallLegend ? 4 : 5;
             sc.LegendText = $"Class {g.Key}";
         }
@@ -82,7 +82,7 @@ public static class ChartRenderer
         plot.Refresh();
     }
 
-    private static ScottPlot.Color PaletteColor(int label)
+    public static ScottPlot.Color ClassColor(int label)
     {
         string[] palette = { "#1E90FF", "#FF4500", "#3CB371", "#DAA520", "#9370DB", "#008080", "#FF69B4", "#8B4513" };
         int idx = ((label % palette.Length) + palette.Length) % palette.Length;

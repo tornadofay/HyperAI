@@ -74,7 +74,7 @@ public sealed class TrainingRunner
                 try
                 {
                     var pred = network.ForwardAsync(data.ValData).GetAwaiter().GetResult();
-                    var pts = PredictionMetrics.BuildScatterPoints(data.ValData, data.ValLabels, pred, data.IsBinaryXor, 1000);
+                    var pts = PredictionMetrics.BuildScatterPoints(data.ValData, data.ValLabels, pred, 1000);
                     snap = new PredictionSnapshot(m.Epoch, pts);
                     snapshots.Add(snap);
                 }
@@ -89,7 +89,7 @@ public sealed class TrainingRunner
 
         var predictions = await network.ForwardAsync(data.ValData);
         float valLoss = loss.ComputeLoss(predictions, data.ValLabels);
-        float acc = PredictionMetrics.ComputeAccuracy(predictions, data.ValLabels, data.IsBinaryXor);
+        float acc = PredictionMetrics.ComputeAccuracy(predictions, data.ValLabels);
 
         var sb = new StringBuilder();
         sb.AppendLine($"Dataset: {data.Name}");
@@ -114,7 +114,7 @@ public sealed class TrainingRunner
         }
         sb.AppendLine(network.GetNetworkSummary());
 
-        var points = PredictionMetrics.BuildScatterPoints(data.ValData, data.ValLabels, predictions, data.IsBinaryXor);
+        var points = PredictionMetrics.BuildScatterPoints(data.ValData, data.ValLabels, predictions);
 
         return new RunResult(valLoss, acc, sb.ToString(), points, trainer.EarlyStopTriggered, completedEpochs, snapshots);
     }

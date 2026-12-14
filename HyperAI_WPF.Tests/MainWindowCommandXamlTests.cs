@@ -248,11 +248,15 @@ public sealed class MainWindowCommandXamlTests
 
                 SelectTab(mainTabs, "Test");
                 window.UpdateLayout();
-                vm.Test.NetworkFile = Path.Combine(temp, "weights.json");
-                Assert.AreEqual(vm.Test.NetworkFile, test.TxtNetworkFileView.Text);
+                Assert.AreSame(vm.Test.Datasets, test.CmbTestDatasetView.ItemsSource);
+                Assert.AreEqual(vm.Test.SelectedDataset, test.CmbTestDatasetView.SelectedItem);
                 Assert.AreSame(vm.Test.EvaluateCommand, test.BtnEvaluateView.Command);
                 vm.Test.SetStatus("test status");
                 Assert.AreEqual("test status", test.TxtTestStatusView.Text);
+                Assert.IsNotNull(test.PlotActualView);
+                Assert.IsNotNull(test.PlotPredictedView);
+                Assert.IsNotNull(test.PlotConfusionView);
+                Assert.IsNotNull(test.PlotPerClassView);
             }
             finally
             {

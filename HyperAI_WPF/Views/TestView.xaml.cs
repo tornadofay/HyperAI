@@ -10,9 +10,12 @@ public partial class TestView : UserControl
         InitializeComponent();
     }
 
-    public TextBox TxtNetworkFileView => (TextBox)FindName("TxtNetworkFile");
+    public ComboBox CmbTestDatasetView => (ComboBox)FindName("CmbTestDataset");
     public TextBlock TxtTestStatusView => (TextBlock)FindName("TxtTestStatus");
     public TextBlock TxtTestResultView => (TextBlock)FindName("TxtTestResult");
     public Button BtnEvaluateView => (Button)FindName("BtnEvaluate");
-    public WpfPlot PlotTestView => (WpfPlot)FindName("PlotTest");
+    public WpfPlot PlotActualView => (WpfPlot)FindName("PlotActual");
+    public WpfPlot PlotPredictedView => (WpfPlot)FindName("PlotPredicted");
+    public WpfPlot PlotConfusionView => (WpfPlot)FindName("PlotConfusion");
+    public WpfPlot PlotPerClassView => (WpfPlot)FindName("PlotPerClass");
 }

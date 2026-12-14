@@ -30,9 +30,64 @@ public sealed class NetworkEvaluationServiceTests
         Assert.IsTrue(result.Loss >= 0f);
         Assert.IsTrue(result.Accuracy is >= 0f and <= 1f);
         Assert.AreEqual(result.Correct, (int)Math.Round(result.Accuracy * result.TotalSamples));
-        StringAssert.Contains(result.Summary, "Validation loss:");
+        Assert.AreEqual(2, result.ClassCount);
+        Assert.AreEqual(2, result.Confusion.GetLength(0));
+        Assert.AreEqual(2, result.PerClassAccuracy.Length);
+        StringAssert.Contains(result.Summary, "Test loss:");
         StringAssert.Contains(result.Summary, "Accuracy:");
         StringAssert.Contains(result.Summary, Path.GetFileName(weightsPath));
+    }
+
+    [TestMethod]
+    public async Task EvaluateAsync_CanTestTheCurrentNetworkOnAnotherDataset()
+    {
+        using var temp = new TempDirectory();
+        var config = CreateXorConfig();
+        var weightsPath = Path.Combine(temp.Path, "weights.json");
+
+        using (var loggerFactory = LoggerFactory.Create(_ => { }))
+        using (var network = NetworkBuilderService.Build(loggerFactory, config))
+        {
+            await network.InitializeWeightsAsync();
+            await network.SaveAsync(weightsPath);
+        }
+
+        var result = await NetworkEvaluationService.EvaluateAsync(
+            config, weightsPath, dataset: "Circles", samples: 50, seed: 5);
+
+        Assert.AreEqual("Circles", result.DatasetName);
+        Assert.IsTrue(result.TotalSamples > 4, "The test should evaluate all Circles samples, not the training split.");
+        Assert.AreEqual(2, result.ClassCount);
+        Assert.AreEqual(2, result.Confusion.GetLength(0));
+        Assert.AreEqual(2, result.Confusion.GetLength(1));
+        Assert.AreEqual(2, result.ClassCounts.Length);
+        Assert.AreEqual(2, result.PerClassAccuracy.Length);
+        StringAssert.Contains(result.Summary, "Circles");
+    }
+
+    [TestMethod]
+    public async Task EvaluateAsync_IncompatibleDataset_ThrowsClearError()
+    {
+        using var temp = new TempDirectory();
+        var config = CreateXorConfig();
+        var weightsPath = Path.Combine(temp.Path, "weights.json");
+
+        using (var loggerFactory = LoggerFactory.Create(_ => { }))
+        using (var network = NetworkBuilderService.Build(loggerFactory, config))
+        {
+            await network.InitializeWeightsAsync();
+            await network.SaveAsync(weightsPath);
+        }
+
+        try
+        {
+            await NetworkEvaluationService.EvaluateAsync(config, weightsPath, dataset: "Pinwheel", samples: 20);
+            Assert.Fail("Expected an incompatible-dataset error.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            StringAssert.Contains(ex.Message, "Pinwheel");
+        }
     }
 
     [TestMethod]

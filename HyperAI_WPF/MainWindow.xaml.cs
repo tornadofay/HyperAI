@@ -102,11 +102,9 @@ public partial class MainWindow : Window, ITrainingRunUi
         _trainingViewModel.StateChanged += OnRunStateChanged;
         _historyViewModel.LoadRequested += RestoreHistoryRun;
         _networkViewModel.Layers.CollectionChanged += (_, _) => ClearTrainedNetwork();
-        _testViewModel.BrowseWeightsRequested = BrowseWeights;
-        _testViewModel.UseSelectedHistoryRequested = UseSelectedHistoryWeights;
+        _testViewModel.ValidateDatasetRequested = ValidateTestDataset;
         _testViewModel.EvaluateRequested = EvaluateNetworkAsync;
         _historyViewModel.LoadFromDisk();
-        RestoreLatestTestWeights();
         _gridColumnsEditor.Load(LogsView.GridLogsView, HistoryView.GridHistoryView);
 
         WireConfigViewModelEvents();
@@ -187,12 +185,14 @@ public partial class MainWindow : Window, ITrainingRunUi
     {
         _continueNetworkFile = networkFile;
         _viewModel.HasTrainedNetwork = true;
+        _testViewModel.SetCurrentNetwork(true, _datasetViewModel.SelectedDataset);
     }
 
     private void ClearTrainedNetwork()
     {
         _continueNetworkFile = null;
         _viewModel.HasTrainedNetwork = false;
+        _testViewModel.SetCurrentNetwork(false);
     }
 
     private async Task ContinueTrainingAsync()
@@ -301,59 +301,43 @@ public partial class MainWindow : Window, ITrainingRunUi
                       : "The preview was refreshed; keep your current network or re-apply a preset."));
     }
 
-    private void RestoreLatestTestWeights()
-    {
-        foreach (var row in _historyViewModel.History)
-        {
-            var path = _historyViewModel.ResolveNetworkPath(row);
-            if (path == null) continue;
-            _testViewModel.NetworkFile = path;
-            return;
-        }
-    }
-
-    private string? BrowseWeights()
-        => _dialogs.OpenFile("Saved network (*.json)|*.json|All files (*.*)|*.*");
-
-    private string? UseSelectedHistoryWeights()
-    {
-        var row = _historyViewModel.SelectedRow;
-        if (row == null)
-        {
-            _dialogs.ShowWarning("Select a run in the History tab first.", "Test");
-            return null;
-        }
-
-        var path = _historyViewModel.ResolveNetworkPath(row);
-        if (path == null)
-        {
-            _dialogs.ShowWarning("That run has no saved weights.", "Test");
-            return null;
-        }
-        return path;
-    }
+    private string? ValidateTestDataset(string dataset)
+        => TestDatasetCatalog.Validate(dataset, CaptureUiConfig());
 
     private async Task EvaluateNetworkAsync()
     {
-        var networkFile = _testViewModel.NetworkFile.Trim();
-        if (!File.Exists(networkFile))
+        if (string.IsNullOrWhiteSpace(_continueNetworkFile) || !File.Exists(_continueNetworkFile))
         {
-            _dialogs.ShowWarning("Choose a saved network weights file first.", "Test");
+            _testViewModel.SetCurrentNetwork(false);
+            _dialogs.ShowWarning("Train a network or load a saved run with weights before testing.", "Test");
             return;
         }
 
         try
         {
-            var result = await NetworkEvaluationService.EvaluateAsync(CaptureUiConfig(), networkFile);
+            var result = await NetworkEvaluationService.EvaluateAsync(
+                CaptureUiConfig(),
+                _continueNetworkFile,
+                dataset: _testViewModel.SelectedDataset,
+                samples: _datasetViewModel.SpiralSamples,
+                seed: _datasetViewModel.SpiralSeed,
+                difficulty: _datasetViewModel.Difficulty,
+                customPath: _datasetViewModel.CustomPath);
+
             _testViewModel.SetResult(result);
             MainTabs.SelectedItem = TabTest;
             TestView.UpdateLayout();
-            ChartRenderer.DrawScatter(TestView.PlotTestView, "", result.Predictions, showLegend: false);
+            TestChartRenderer.Render(
+                TestView.PlotActualView,
+                TestView.PlotPredictedView,
+                TestView.PlotConfusionView,
+                TestView.PlotPerClassView,
+                result);
             SetStatus($"Test complete: {result.Accuracy:P2} accuracy on {result.DatasetName}.");
         }
         catch (Exception ex)
         {
-            _testViewModel.SetStatus("Evaluation failed: " + ex.Message);
+            _testViewModel.SetStatus("Test failed: " + ex.Message);
             ShowLogsWithWarnings();
             _dialogs.ShowError(ex.Message, "Test network failed");
         }

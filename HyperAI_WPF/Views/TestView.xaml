@@ -13,50 +13,43 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <GroupBox Header="Saved network" Style="{DynamicResource SectionGroupBox}">
+        <GroupBox Header="Test current network" Style="{DynamicResource SectionGroupBox}">
             <Grid Margin="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
 
-                <TextBlock Text="Weights file" VerticalAlignment="Center"/>
-                <TextBox x:Name="TxtNetworkFile" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8"
-                         Text="{Binding NetworkFile, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-
-                <ui:Button Content="Browse..." Grid.Row="1" Grid.Column="1" Style="{DynamicResource SecondaryButton}"
-                           HorizontalAlignment="Left" Padding="12,3" Command="{Binding BrowseWeightsCommand}"/>
-                <ui:Button Content="Use Selected History Run" Grid.Row="1" Grid.Column="2" Style="{DynamicResource SecondaryButton}"
-                           Margin="8,0,0,0" Padding="12,3" Command="{Binding UseSelectedHistoryCommand}"/>
+                <TextBlock Text="Dataset" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbTestDataset" Grid.Column="1" Margin="0,0,8,0"
+                          ItemsSource="{Binding Datasets}"
+                          SelectedItem="{Binding SelectedDataset, Mode=TwoWay}"/>
+                <ui:Button x:Name="BtnEvaluate" Grid.Column="2" Content="Run Test" Appearance="Primary"
+                           Padding="14,6" Command="{Binding EvaluateCommand}"/>
             </Grid>
         </GroupBox>
 
-        <GroupBox Grid.Row="1" Header="Evaluate" Style="{DynamicResource SectionGroupBox}" Margin="0,8,0,0">
-            <StackPanel Margin="10">
-                <WrapPanel>
-                    <ui:Button x:Name="BtnEvaluate" Content="Evaluate Current Dataset" Appearance="Primary"
-                               Padding="14,6" Command="{Binding EvaluateCommand}"/>
-                    <TextBlock x:Name="TxtTestStatus" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="{Binding StatusText}"/>
-                </WrapPanel>
-                <TextBlock Margin="0,8,0,0" Foreground="Gray" TextWrapping="Wrap"
-                           Text="Uses the dataset currently selected on the Dataset tab. Change the dataset there and evaluate again to compare networks on different data."/>
-            </StackPanel>
-        </GroupBox>
+        <StackPanel Grid.Row="1" Margin="0,8,0,0">
+            <TextBlock x:Name="TxtTestStatus" Text="{Binding StatusText}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="TxtTestResult" Text="{Binding ResultText}" FontFamily="Consolas"
+                       TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
 
         <Grid Grid.Row="2" Margin="0,8,0,0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <TextBlock x:Name="TxtTestResult" Text="{Binding ResultText}" FontFamily="Consolas" TextWrapping="Wrap"/>
-            <sp:WpfPlot x:Name="PlotTest" Grid.Row="1" Margin="0,6,0,0"/>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <sp:WpfPlot x:Name="PlotActual" Margin="0,0,4,4"/>
+            <sp:WpfPlot x:Name="PlotPredicted" Grid.Column="1" Margin="4,0,0,4"/>
+            <sp:WpfPlot x:Name="PlotConfusion" Grid.Row="1" Margin="0,4,4,0"/>
+            <sp:WpfPlot x:Name="PlotPerClass" Grid.Row="1" Grid.Column="1" Margin="4,4,0,0"/>
         </Grid>
     </Grid>
 </UserControl>
