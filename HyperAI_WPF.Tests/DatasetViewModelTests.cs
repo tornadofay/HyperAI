@@ -93,6 +93,26 @@ public sealed class DatasetViewModelTests
     }
 
     [TestMethod]
+    public void BuildScatterPreview_SingleColumnBinaryLabels_KeepBothClasses()
+    {
+        var data = new Tensor<float>(4, 2);
+        var labels = new Tensor<float>(4, 1);
+        for (int i = 0; i < 4; i++)
+        {
+            data[i, 0] = i;
+            data[i, 1] = -i;
+            labels[i, 0] = i % 2;
+        }
+
+        var points = DatasetViewModel.BuildScatterPreview(data, labels);
+
+        Assert.AreEqual(4, points.Count);
+        CollectionAssert.AreEqual(new[] { 0, 1, 0, 1 }, points.Select(p => p.label).ToList());
+        Assert.AreEqual(1, DatasetViewModel.LabelForRow(labels, 1));
+        Assert.AreEqual(0, DatasetViewModel.LabelForRow(labels, 2));
+    }
+
+    [TestMethod]
     public void BuildScatterPreview_TwoFeatures_UsesFirstTwoColumnsAndIgnoresRemaining()
     {
         var data = new Tensor<float>(3, 4);

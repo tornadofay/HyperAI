@@ -88,11 +88,22 @@ public sealed class DatasetViewModel : INotifyPropertyChanged
         {
             double x = Convert.ToDouble(trainData[i, 0]);
             double y = trainData.Shape[1] > 1 ? Convert.ToDouble(trainData[i, 1]) : 0.0;
-            int label = ArgMaxLabel(trainLabels, i);
+            int label = LabelForRow(trainLabels, i);
             points.Add((x, y, label));
         }
 
         return points;
+    }
+
+    /// <summary>
+    /// Single-column labels are binary 0/1 values; multi-column labels are one-hot rows.
+    /// Treating a 0/1 column as one-hot made every binary dataset show as class 0.
+    /// </summary>
+    public static int LabelForRow(Tensor<float> labels, int row)
+    {
+        if (labels.Rank != 2 || labels.Shape[0] <= row || labels.Shape[1] == 0) return 0;
+        if (labels.Shape[1] == 1) return labels[row, 0] >= 0.5f ? 1 : 0;
+        return ArgMaxLabel(labels, row);
     }
 
     public static int ArgMaxLabel(Tensor<float> labels, int row)
